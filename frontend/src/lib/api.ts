@@ -1,4 +1,4 @@
-const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
+const API_BASE = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000').trim().replace(/\/+$/, '');
 const TOKEN_KEY = 'datadoctor_access_token';
 const ACTIVE_DATASET_KEY = 'datadoctor_active_dataset_id';
 
@@ -40,10 +40,17 @@ async function apiFetch<T = any>(path: string, init: RequestInit = {}): Promise<
     headers.set('Content-Type', 'application/json');
   }
 
-  const resp = await fetch(`${API_BASE}/api/v1${path}`, {
-    ...init,
-    headers,
-  });
+  let resp: Response;
+  try {
+    resp = await fetch(`${API_BASE}/api/v1${path}`, {
+      ...init,
+      headers,
+    });
+  } catch {
+    throw new Error(
+      `Cannot reach backend API at ${API_BASE}. Check that the backend server is awake and NEXT_PUBLIC_API_URL is configured.`
+    );
+  }
 
   if (resp.status === 401 && typeof window !== 'undefined') {
     setAuthToken(null);
