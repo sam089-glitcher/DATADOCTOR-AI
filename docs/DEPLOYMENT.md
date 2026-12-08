@@ -29,6 +29,24 @@ cp .env.example .env
 docker compose up -d --build
 ```
 
+## Cloud Hosting: Vercel (Frontend) + Render / Railway (Backend)
+
+### 1. Deploy Backend on Render (One-Click Blueprint)
+1. Push your repository to GitHub (`origin/main`).
+2. In [Render Dashboard](https://dashboard.render.com/), click **New + -> Blueprint** and select `sam089-glitcher/DATADOCTOR-AI`.
+3. Render reads [`render.yaml`](../render.yaml) automatically, builds `backend/Dockerfile`, runs `alembic upgrade head`, and starts FastAPI on `$PORT`.
+4. Copy the live backend URL (for example `https://datadoctor-ai-api.onrender.com`) and verify `/api/v1/health`.
+
+*(Optional for persistent production data: attach a managed PostgreSQL `DATABASE_URL` and S3-compatible bucket env vars in Render.)*
+
+### 2. Deploy Frontend on Vercel
+1. In [Vercel Dashboard](https://vercel.com/new), import `sam089-glitcher/DATADOCTOR-AI`.
+2. Set **Root Directory** to `frontend`.
+3. Add Environment Variable:
+   - `NEXT_PUBLIC_API_URL` = `https://<your-render-backend-url>` (no trailing slash).
+4. Click **Deploy**.
+5. *(Recommended)* Restrict `CORS_ORIGINS` on Render to your exact Vercel production URL once deployed.
+
 ## Database Migrations
 
 The backend Docker command automatically runs `alembic upgrade head` on startup. To apply migrations manually:

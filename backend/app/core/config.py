@@ -1,5 +1,6 @@
+import json
 from pathlib import Path
-from pydantic import ConfigDict, Field
+from pydantic import ConfigDict, Field, field_validator
 from pydantic_settings import BaseSettings
 
 
@@ -21,7 +22,20 @@ class Settings(BaseSettings):
         "http://localhost:3001",
         "http://127.0.0.1:3001",
     ]
+    cors_origin_regex: str | None = None
     rate_limit_per_minute: int = 180
+
+    @field_validator("cors_origins", mode="before")
+    @classmethod
+    def _parse_cors_origins(cls, v: object) -> object:
+        if isinstance(v, str):
+            s = v.strip()
+            if not s:
+                return []
+            if s.startswith("["):
+                return json.loads(s)
+            return [origin.strip() for origin in s.split(",") if origin.strip()]
+        return v
 
     # Database
     database_url: str = f"sqlite:///{(BASE_DIR / 'storage' / 'datadoctor.db').as_posix()}"

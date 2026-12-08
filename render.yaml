@@ -1,0 +1,20 @@
+services:
+  - type: web
+    name: datadoctor-ai-api
+    runtime: docker
+    plan: free
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    healthCheckPath: /api/v1/health
+    autoDeploy: true
+    envVars:
+      - key: ENVIRONMENT
+        value: production
+      - key: SECRET_KEY
+        generateValue: true
+      - key: CORS_ORIGIN_REGEX
+        value: https://.*\.vercel\.app
+      - key: CORS_ORIGINS
+        value: '["http://localhost:3000","http://localhost:3001"]'
+      - key: LLM_PROVIDER
+        value: deterministic
