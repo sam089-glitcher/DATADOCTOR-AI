@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DataDoctor AI | Product audit</title>
+<style>
+body{margin:0;background:#111314;color:#f7faf6;font:1rem system-ui}
+header,main{max-width:1440px;margin:auto;padding:1rem}
+h1{font-size:1.35rem;margin:0 0 .5rem}span,a{color:#bbf847}
+nav{display:flex;flex-wrap:wrap;gap:.75rem;align-items:center;margin:1rem 0}
+select,button{border:1px solid #818580;background:#222625;color:white;border-radius:5px;font:inherit;padding:.5rem}
+button{cursor:pointer}button:disabled{color:#bbb;cursor:default}
+img{max-width:100%;height:auto;display:block;margin:auto}
+:focus-visible{outline:3px solid #bbf847;outline-offset:3px}
+</style>
+<header><h1><span>DataDoctor AI</span> / Product audit</h1>
+Synthetic workspaces in Chromium. Select a state and viewport. Open the image for the original resolution.
+<nav aria-label="Screenshot viewer">
+<button id="prev">Previous</button>
+<label>State <select id="state"></select></label>
+<button id="next">Next</button>
+<label>Viewport <select id="size"></select></label>
+<button id="compare" aria-pressed="false">Show before</button>
+</nav>
+<div role="status" id="caption"></div></header>
+<main><a id="link"><img id="shot" alt=""></a></main>
+<script>
+const $=id=>document.getElementById(id)
+const states=["home", "demo", "incident", "recovery", "delivery", "login", "register", "trial", "upload", "explorer", "health", "imbalance", "fairness", "diagnostics", "optimization", "preview", "comparison", "assistant", "executive", "reports", "monitoring", "time-machine", "notifications", "team", "subscription", "settings", "platform", "dashboard", "dark", "operator"], sizes=["1440x900", "1920x1080", "1366x768", "1024x768", "768x1024", "390x844", "360x800"], baselines=["before/1440x900/assistant.jpg", "before/1440x900/comparison.jpg", "before/1440x900/dark.jpg", "before/1440x900/dashboard.jpg", "before/1440x900/demo.jpg", "before/1440x900/diagnostics.jpg", "before/1440x900/executive.jpg", "before/1440x900/explorer.jpg", "before/1440x900/fairness.jpg", "before/1440x900/health.jpg", "before/1440x900/home.jpg", "before/1440x900/imbalance.jpg", "before/1440x900/login.jpg", "before/1440x900/monitoring.jpg", "before/1440x900/notifications.jpg", "before/1440x900/optimization.jpg", "before/1440x900/platform.jpg", "before/1440x900/preview.jpg", "before/1440x900/register.jpg", "before/1440x900/reports.jpg", "before/1440x900/settings.jpg", "before/1440x900/subscription.jpg", "before/1440x900/team.jpg", "before/1440x900/time-machine.jpg", "before/1440x900/trial.jpg", "before/1440x900/upload.jpg", "before/360x800/assistant.jpg", "before/360x800/comparison.jpg", "before/360x800/dark.jpg", "before/360x800/dashboard.jpg", "before/360x800/demo.jpg", "before/360x800/diagnostics.jpg", "before/360x800/executive.jpg", "before/360x800/explorer.jpg", "before/360x800/fairness.jpg", "before/360x800/health.jpg", "before/360x800/home.jpg", "before/360x800/imbalance.jpg", "before/360x800/login.jpg", "before/360x800/monitoring.jpg", "before/360x800/notifications.jpg", "before/360x800/optimization.jpg", "before/360x800/platform.jpg", "before/360x800/preview.jpg", "before/360x800/register.jpg", "before/360x800/reports.jpg", "before/360x800/settings.jpg", "before/360x800/subscription.jpg", "before/360x800/team.jpg", "before/360x800/time-machine.jpg", "before/360x800/trial.jpg", "before/360x800/upload.jpg"]
+const state=$('state'), size=$('size'), compare=$('compare')
+states.forEach(s=>state.add(new Option(s.replaceAll('-',' '),s)))
+sizes.forEach(s=>size.add(new Option(s,s)))
+function show(before=false){
+ const path=size.value+'/'+state.value+'.jpg'
+ compare.disabled=!baselines.includes('before/'+path)
+ before=before&&!compare.disabled
+ const phase=before?'before':'after'
+ compare.textContent=compare.disabled?'No baseline here':before?'Show after':'Show before'
+ compare.setAttribute('aria-pressed',String(before))
+ $('caption').textContent=(state.selectedIndex+1)+' / '+states.length+'   '+phase+'   '+state.value+'   '+size.value
+ $('shot').alt=$('caption').textContent
+ $('link').href=$('shot').src=phase+'/'+path
+}
+$('prev').onclick=()=>{state.selectedIndex=(state.selectedIndex+states.length-1)%states.length;show()}
+$('next').onclick=()=>{state.selectedIndex=(state.selectedIndex+1)%states.length;show()}
+compare.onclick=()=>show(compare.getAttribute('aria-pressed')==='false')
+state.onchange=size.onchange=()=>show()
+show()
+</script></html>
