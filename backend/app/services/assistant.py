@@ -1,7 +1,4 @@
-import json
 from typing import Any
-import httpx
-from app.core.config import settings
 
 
 def _deterministic_explain(context: dict[str, Any], focus_area: str, question: str | None) -> dict[str, Any]:
@@ -251,53 +248,4 @@ def generate_assistant_explanation(
     focus_area: str = "overall",
     question: str | None = None,
 ) -> dict[str, Any]:
-    deterministic = _deterministic_explain(context, focus_area, question)
-
-    # Optional external LLM narration adapter (strictly reads backend JSON, never calculates metrics)
-    provider = (settings.llm_provider or "deterministic").lower()
-    if provider == "openai" and settings.openai_api_key:
-        try:
-            prompt = (
-                "You are DataDoctor AI's explanation assistant. Explain ONLY the verified backend JSON metrics provided below. "
-                "Never invent numbers or recalculate metrics. Address: what is wrong, why it matters, suitable technique, why recommended, risks, and verification.\n"
-                f"Focus: {focus_area}\nQuestion: {question or 'Provide a structured diagnostic briefing.'}\n"
-                f"Verified Backend Results JSON:\n{json.dumps(deterministic, default=str)[:8000]}"
-            )
-            resp = httpx.post(
-                "https://api.openai.com/v1/chat/completions",
-                headers={"Authorization": f"Bearer {settings.openai_api_key}"},
-                json={
-                    "model": settings.llm_model or "gpt-4o-mini",
-                    "messages": [{"role": "user", "content": prompt}],
-                    "temperature": 0.2,
-                },
-                timeout=20.0,
-            )
-            if resp.status_code == 200:
-                text = resp.json()["choices"][0]["message"]["content"]
-                deterministic["llm_narrative"] = text
-                deterministic["provider"] = "openai+deterministic_facts"
-        except Exception:
-            pass
-    elif provider == "gemini" and settings.gemini_api_key:
-        try:
-            model_name = settings.llm_model or "gemini-2.0-flash"
-            prompt = (
-                "You are DataDoctor AI's explanation assistant. Explain ONLY the verified backend JSON metrics below without inventing numbers.\n"
-                f"Focus: {focus_area}\nQuestion: {question or 'Provide a structured diagnostic briefing.'}\n"
-                f"Facts:\n{json.dumps(deterministic, default=str)[:8000]}"
-            )
-            resp = httpx.post(
-                f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent?key={settings.gemini_api_key}",
-                json={"contents": [{"parts": [{"text": prompt}]}]},
-                timeout=20.0,
-            )
-            if resp.status_code == 200:
-                candidates = resp.json().get("candidates", [])
-                if candidates:
-                    deterministic["llm_narrative"] = candidates[0]["content"]["parts"][0]["text"]
-                    deterministic["provider"] = "gemini+deterministic_facts"
-        except Exception:
-            pass
-
-    return deterministic
+    return _deterministic_explain(context, focus_area, question)

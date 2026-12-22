@@ -42,24 +42,39 @@ export default function ReportsPage() {
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
 
-  const loadReports = async (datasetId: string) => {
+  const generation = React.useRef(0);
+  const [loadingHistory, setLoadingHistory] = useState(true);
+  const [historyFailed, setHistoryFailed] = useState(false);
+  const loadReports = async (datasetId: string, signal: AbortSignal) => {
+    setLoadingHistory(true);
+    setHistoryFailed(false);
     try {
       const list = await api.listReports(datasetId);
-      setReports(list);
+      if (!signal.aborted) setReports(list);
     } catch {
-      setReports([]);
+      if (!signal.aborted) setHistoryFailed(true);
+    } finally {
+      if (!signal.aborted) setLoadingHistory(false);
     }
   };
 
   useEffect(() => {
+    const controller = new AbortController();
+    generation.current++;
+    setBusy(false);
+    setReports([]);
+    setSuccess("");
+    setError("");
     if (activeDataset) {
       setVersionId(activeDataset.active_version_id || '');
-      loadReports(activeDataset.id);
+      loadReports(activeDataset.id, controller.signal);
     }
-  }, [activeDataset?.id]);
+    return () => controller.abort();
+  }, [activeDataset]);
 
   const handleGenerate = async () => {
     if (!activeDataset) return;
+    const request = generation.current;
     setBusy(true);
     setError('');
     setSuccess('');
@@ -70,12 +85,14 @@ export default function ReportsPage() {
         version_id: versionId || undefined,
         title: customTitle.trim() || undefined,
       });
+      if (request !== generation.current) return;
       setSuccess(`Generated "${rep.title}" (${rep.report_format.toUpperCase()}, ${formatBytes(rep.size_bytes)}).`);
-      await loadReports(activeDataset.id);
+      setReports(old => [rep, ...old.filter(r=>r.id !== rep.id)]);
     } catch (e) {
+      if (request !== generation.current) return;
       setError(e instanceof Error ? e.message : 'Report generation failed.');
     } finally {
-      setBusy(false);
+      if (request === generation.current) setBusy(false);
     }
   };
 
@@ -141,7 +158,7 @@ export default function ReportsPage() {
                 {error && <Alert tone="danger">{error}</Alert>}
                 {success && <Alert tone="success">{success}</Alert>}
 
-                <Button variant="lime" onClick={handleGenerate} disabled={busy}>
+                <Button variant="lime" onClick={handleGenerate} disabled={busy || loadingHistory}>
                   <Plus className="h-4 w-4" />
                   {busy ? 'Generating Report...' : 'Generate Report'}
                 </Button>
@@ -190,10 +207,12 @@ export default function ReportsPage() {
                 <FileText className="h-4 w-4 text-ink" />
                 <CardTitle>Generated Reports ({reports.length})</CardTitle>
               </div>
-              <CardDescription>Stored privately under your user account</CardDescription>
+              <CardDescription>Saved in this workspace for the selected dataset</CardDescription>
             </CardHeader>
             <CardContent className="overflow-x-auto">
-              {reports.length === 0 ? (
+              {loadingHistory ? <p role="status">Loading report history…</p> :
+                historyFailed && !reports.length ? <p role="alert">Could not load report history. <button className="underline" onClick={()=>window.location.reload()}>Retry</button></p> :
+                reports.length === 0 ? (
                 <p className="py-8 text-center text-xs text-muted">
                   No reports generated for this dataset yet. Use the generator above to build your first audit report.
                 </p>

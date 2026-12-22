@@ -10,6 +10,70 @@ def _diff(before_val: float | int | None, after_val: float | int | None, digits:
     return round(float(after_val) - float(before_val), digits)
 
 
+def evaluation_data(db, dataset, original_id, selected_id):
+    """Load one consistent set of evidence for the page, assistant and reports."""
+    from sqlalchemy.orm import joinedload
+    from app.models.entities import ModelExperiment, FairnessResult
+    exp = ModelExperiment
+    experiments = (db.query(exp).options(joinedload(exp.metrics)).filter(
+        exp.dataset_id == dataset.id, exp.target_column == dataset.default_target_column,
+        exp.version_id.in_([original_id, selected_id])).order_by(exp.created_at.desc()).all())
+    baseline, candidates, current = [], [], []
+    for e in experiments:
+        m = e.metrics
+        if not m or m.validation_score is None:
+            continue
+        item = {"id": e.id, "version_id": e.version_id, "experiment_role": e.experiment_role,
+                "task_type": e.task_type, "model_name": e.model_name, "target_column": e.target_column,
+                "imbalance_method": e.imbalance_method, "primary_metric_name": m.primary_metric_name,
+                "random_seed": e.random_seed, "split_info": e.split_info_json or {},
+                "train_score": m.train_score, "validation_score": m.validation_score, "test_score": m.test_score,
+                "cv_mean": m.cv_mean, "cv_std": m.cv_std, "generalization_gap": m.generalization_gap,
+                "diagnosis": m.diagnosis, "diagnosis_explanation": m.diagnosis_explanation,
+                "recommendations": m.recommendations_json,
+                "validation_metrics": m.validation_metrics_json, "test_metrics": m.test_metrics_json}
+        if e.version_id == original_id and e.experiment_role == "baseline":
+            baseline.append(item)
+        if e.version_id == selected_id:
+            current.append(item)
+            if e.experiment_role == "optimized":
+                candidates.append(item)
+    fair = FairnessResult
+    audits = db.query(fair).filter(fair.dataset_id == dataset.id, fair.target_column == dataset.default_target_column,
+                                   fair.version_id.in_([original_id, selected_id])).order_by(fair.created_at.desc())
+    history = [{"version_id": f.version_id, "sensitive_column": f.sensitive_column,
+                "result_json": f.result_json} for f in audits]
+    return baseline, candidates, history, best_compatible(current, current[0] if current else None)
+
+
+def best_compatible(experiments, reference):
+    def signature(e):
+        info = e.get("split_info") or {}
+        return (e.get("target_column"), e.get("task_type"), e.get("primary_metric_name"),
+                e.get("random_seed"), info.get("strategy", "random"), info.get("split_column"),
+                info.get("test_fraction"), info.get("validation_fraction"), info.get("cv_folds"))
+    if not reference:
+        return None
+    return max((e for e in experiments if e.get("validation_score") is not None and
+                signature(e) == signature(reference)), key=lambda e: e["validation_score"], default=None)
+
+
+def matched_audits(history, original, selected):
+    if original == selected:
+        return None
+    def identity(audit):
+        result = audit["result_json"] or {}
+        model = result.get("model_fairness") or {}
+        return (audit["sensitive_column"], result.get("target_column"),
+                model.get("positive_label_used"), model.get("evaluation_model"))
+    latest = next((a for a in history if a["version_id"] == selected), None)
+    if latest:
+        prior = next((a for a in history if a["version_id"] == original and identity(a) == identity(latest)), None)
+        if prior:
+            return prior, latest
+    return None
+
+
 def build_before_after_comparison(
     original_df: pd.DataFrame,
     optimized_df: pd.DataFrame,
@@ -89,15 +153,17 @@ def build_before_after_comparison(
                 "after_ratio": opt_imb["ratio"],
             }
 
-    # Best baseline vs best optimized model
-    best_base = max(baseline_experiments, key=lambda e: e.get("validation_score") or -9999) if baseline_experiments else None
-    best_opt = max(optimized_experiments, key=lambda e: e.get("validation_score") or -9999) if optimized_experiments else None
+    reference = next(iter(optimized_experiments or baseline_experiments), None)
+    best_base = best_compatible(baseline_experiments, reference)
+    best_opt = best_compatible(optimized_experiments, reference)
 
     tradeoffs: list[str] = []
     warnings: list[str] = []
     model_metric_rows: list[dict[str, Any]] = []
 
     if best_base and best_opt:
+        if not dataset_comparison["is_same_version"]:
+            warnings.append("Versions can contain different rows or fitted transformations. Scores are exploratory even with matching split settings.")
         task_type = best_base.get("task_type", "classification")
         b_val = best_base.get("validation_metrics", {})
         o_val = best_opt.get("validation_metrics", {})
@@ -172,16 +238,17 @@ def build_before_after_comparison(
         cv_std_d = _diff(best_base.get("cv_std"), best_opt.get("cv_std"))
         if cv_std_d is not None and cv_std_d > 0.02:
             tradeoffs.append(f"Cross-validation variability (std) increased by {cv_std_d:+.4f} after optimization.")
+    elif baseline_experiments and best_opt:
+        warnings.append("No baseline matches the candidate target, task and evaluation settings. Align the seed, split, holdout sizes and folds.")
     elif not best_base:
         warnings.append("No baseline model experiment has been trained yet. Run ML Diagnostics to establish a baseline.")
     elif not best_opt:
         warnings.append("No optimized model experiment has been trained yet. Train models after applying optimization to compare baseline vs optimized metrics.")
 
-    # Fairness comparison if >=2 runs or baseline vs latest
     fairness_comparison = None
-    if len(fairness_history) >= 2:
-        f_before = fairness_history[0]
-        f_after = fairness_history[-1]
+    pair = matched_audits(fairness_history, original_version_meta["id"], optimized_version_meta["id"])
+    if pair:
+        f_before, f_after = pair
         mb = (f_before.get("result_json") or {}).get("model_fairness", {})
         ma = (f_after.get("result_json") or {}).get("model_fairness", {})
         if mb.get("status") == "completed" and ma.get("status") == "completed":

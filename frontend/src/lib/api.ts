@@ -1,41 +1,50 @@
 const API_BASE = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000').trim().replace(/\/+$/, '');
-const TOKEN_KEY = 'datadoctor_access_token';
 const ACTIVE_DATASET_KEY = 'datadoctor_active_dataset_id';
+const WORKSPACE_KEY = 'dd_workspace';
+const SIGNED_IN = 'dd_signed_in';
 
-export function getAuthToken(): string | null {
-  if (typeof window === 'undefined') return null;
-  return window.localStorage.getItem(TOKEN_KEY);
+export function setSignedIn(value: boolean) {
+  window.localStorage.removeItem('datadoctor_access_token');
+  if (value) window.localStorage.setItem(SIGNED_IN, '1');
+  else window.localStorage.removeItem(SIGNED_IN);
+  window.sessionStorage.removeItem(WORKSPACE_KEY);
+  setStoredDatasetId(null);
 }
 
-export function setAuthToken(token: string | null): void {
-  if (typeof window === 'undefined') return;
-  if (token) {
-    window.localStorage.setItem(TOKEN_KEY, token);
-  } else {
-    window.localStorage.removeItem(TOKEN_KEY);
-  }
+export function hasSession() {
+  return typeof window !== 'undefined' && !!window.localStorage.getItem(SIGNED_IN);
+}
+
+export function switchWorkspace(id: string) {
+  window.sessionStorage.setItem(WORKSPACE_KEY, id);
+  setStoredDatasetId(null);
+  window.location.assign('/dashboard');
+}
+
+function requestHeaders(init?: HeadersInit) {
+  const headers = new Headers(init);
+  headers.set('X-DD-Browser', '1');
+  const workspace = window.sessionStorage.getItem(WORKSPACE_KEY);
+  if (workspace) headers.set('X-Workspace-Id', workspace);
+  return headers;
 }
 
 export function getStoredDatasetId(): string | null {
   if (typeof window === 'undefined') return null;
-  return window.localStorage.getItem(ACTIVE_DATASET_KEY);
+  return window.sessionStorage.getItem(ACTIVE_DATASET_KEY);
 }
 
 export function setStoredDatasetId(id: string | null): void {
   if (typeof window === 'undefined') return;
   if (id) {
-    window.localStorage.setItem(ACTIVE_DATASET_KEY, id);
+    window.sessionStorage.setItem(ACTIVE_DATASET_KEY, id);
   } else {
-    window.localStorage.removeItem(ACTIVE_DATASET_KEY);
+    window.sessionStorage.removeItem(ACTIVE_DATASET_KEY);
   }
 }
 
-async function apiFetch<T = any>(path: string, init: RequestInit = {}): Promise<T> {
-  const token = getAuthToken();
-  const headers = new Headers(init.headers || {});
-  if (token) {
-    headers.set('Authorization', `Bearer ${token}`);
-  }
+export async function apiFetch<T = any>(path: string, init: RequestInit = {}): Promise<T> {
+  const headers = requestHeaders(init.headers);
   if (!(init.body instanceof FormData) && !headers.has('Content-Type')) {
     headers.set('Content-Type', 'application/json');
   }
@@ -44,6 +53,8 @@ async function apiFetch<T = any>(path: string, init: RequestInit = {}): Promise<
   try {
     resp = await fetch(`${API_BASE}/api/v1${path}`, {
       ...init,
+      credentials: "include",
+      cache: "no-store",
       headers,
     });
   } catch {
@@ -53,7 +64,8 @@ async function apiFetch<T = any>(path: string, init: RequestInit = {}): Promise<
   }
 
   if (resp.status === 401 && typeof window !== 'undefined') {
-    setAuthToken(null);
+    setSignedIn(false);
+    window.dispatchEvent(new Event("dd-expired"));
   }
 
   if (!resp.ok) {
@@ -70,12 +82,8 @@ async function apiFetch<T = any>(path: string, init: RequestInit = {}): Promise<
 }
 
 async function apiDownload(path: string, fallbackFilename: string): Promise<void> {
-  const token = getAuthToken();
-  const headers = new Headers();
-  if (token) {
-    headers.set('Authorization', `Bearer ${token}`);
-  }
-  const resp = await fetch(`${API_BASE}/api/v1${path}`, { headers });
+  const headers = requestHeaders();
+  const resp = await fetch(`${API_BASE}/api/v1${path}`, { headers, credentials: 'include', cache: 'no-store' });
   if (!resp.ok) {
     const errBody = await resp.json().catch(() => ({}));
     throw new Error(errBody.detail || `Download failed (${resp.status})`);
@@ -96,6 +104,13 @@ async function apiDownload(path: string, fallbackFilename: string): Promise<void
 }
 
 export const api = {
+  logout: () => apiFetch('/auth/logout', { method: 'POST' }),
+  workspaces: () => apiFetch('/workspaces'),
+  createOrganization: (name: string) => apiFetch('/organizations', { method: 'POST', body: JSON.stringify({ name }) }),
+  createWorkspace: (name: string) => apiFetch('/workspaces', { method: 'POST', body: JSON.stringify({ name }) }),
+  invite: (email: string, role: string) => apiFetch('/workspaces/invite', { method: 'POST', body: JSON.stringify({ email, role }) }),
+  join: (code: string) => apiFetch('/workspaces/join', { method: 'POST', body: JSON.stringify({ code }) }),
+  removeMember: (id: string) => apiFetch('/workspaces/members/' + id, { method: 'DELETE' }),
   // System
   health: () => apiFetch<{ status: string; service: string }>('/health'),
 
@@ -165,7 +180,7 @@ export const api = {
   getModelMetrics: (modelId: string) => apiFetch(`/models/${modelId}/metrics`),
 
   // Optimization & Comparison
-  getOptimizationRecommendations: (id: string) => apiFetch(`/datasets/${id}/optimization/recommendations`),
+  getOptimizationRecommendations: (id: string, target: string) => apiFetch(`/datasets/${id}/optimization/recommendations` + (target ? "?target_column=" + encodeURIComponent(target) : "")),
   previewOptimization: (id: string, payload: Record<string, any>) =>
     apiFetch(`/datasets/${id}/optimization/preview`, { method: 'POST', body: JSON.stringify(payload) }),
   applyOptimization: (id: string, payload: Record<string, any>) =>

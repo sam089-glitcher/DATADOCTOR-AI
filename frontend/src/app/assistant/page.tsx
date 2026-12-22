@@ -35,12 +35,11 @@ export default function AssistantPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
-  const askAssistant = async (overrideQuestion?: string) => {
+  const askAssistant = React.useCallback(async (q = '') => {
     if (!activeDataset) return;
     setBusy(true);
     setError('');
     try {
-      const q = overrideQuestion !== undefined ? overrideQuestion : question;
       const res = await api.explainWithAssistant(activeDataset.id, {
         focus_area: focusArea,
         question: q.trim() || undefined,
@@ -51,13 +50,9 @@ export default function AssistantPage() {
     } finally {
       setBusy(false);
     }
-  };
+  }, [activeDataset, focusArea]);
 
-  useEffect(() => {
-    if (activeDataset?.id) {
-      askAssistant('');
-    }
-  }, [activeDataset?.id]);
+  useEffect(() => { void askAssistant(); }, [askAssistant]);
 
   return (
     <AppShell
@@ -90,7 +85,7 @@ export default function AssistantPage() {
                   placeholder="e.g., Why is Macro-F1 prioritized over accuracy?"
                 />
               </div>
-              <Button variant="lime" onClick={() => askAssistant()} disabled={busy}>
+              <Button variant="lime" onClick={() => askAssistant(question)} disabled={busy}>
                 <Send className="h-4 w-4" />
                 {busy ? 'Analyzing...' : 'Explain Results'}
               </Button>

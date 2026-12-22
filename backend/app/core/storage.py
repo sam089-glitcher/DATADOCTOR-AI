@@ -34,6 +34,11 @@ class LocalPrivateStorage(StorageBackend):
         self.root = Path(root_dir).resolve()
         self.root.mkdir(parents=True, exist_ok=True)
 
+    def check_ready(self):
+        import os
+        if not self.root.is_dir() or not os.access(self.root, os.R_OK | os.W_OK):
+            raise OSError("Storage unavailable.")
+
     def _resolve_key(self, key: str) -> Path:
         cleaned = key.lstrip("/\\").replace("\\", "/")
         target = (self.root / cleaned).resolve()
@@ -86,7 +91,9 @@ class S3PrivateStorage(StorageBackend):
         )
         try:
             self.client.head_bucket(Bucket=self.bucket)
-        except ClientError:
+        except ClientError as error:
+            if error.response["ResponseMetadata"]["HTTPStatusCode"] != 404:
+                raise
             self.client.create_bucket(Bucket=self.bucket)
 
     def put_bytes(self, key: str, data: bytes, content_type: str = "application/octet-stream") -> str:
@@ -97,6 +104,9 @@ class S3PrivateStorage(StorageBackend):
             ContentType=content_type,
         )
         return key
+
+    def check_ready(self):
+        self.client.head_bucket(Bucket=self.bucket)
 
     def get_bytes(self, key: str) -> bytes:
         resp = self.client.get_object(Bucket=self.bucket, Key=key)
@@ -116,7 +126,9 @@ class S3PrivateStorage(StorageBackend):
         try:
             self.client.head_object(Bucket=self.bucket, Key=key)
             return True
-        except self._client_error:
+        except self._client_error as error:
+            if error.response["ResponseMetadata"]["HTTPStatusCode"] != 404:
+                raise
             return False
 
 

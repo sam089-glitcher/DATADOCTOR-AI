@@ -11,10 +11,11 @@ class TransformationStep(BaseModel):
 
 class OptimizationConfigRequest(BaseModel):
     version_id: str | None = None
-    strategy_name: str = Field(default="custom", max_length=120)
+    preview_token: str | None = Field(None, max_length=2048)
+    strategy_name: str = Field(default="custom", max_length=96)
     target_column: str | None = None
     task_type: str = Field(default="auto", pattern="^(auto|classification|regression)$")
-    steps: list[TransformationStep] = Field(default_factory=list)
+    steps: list[TransformationStep] = Field(default_factory=list, max_length=32)
     accept_recommended: bool = False
 
 

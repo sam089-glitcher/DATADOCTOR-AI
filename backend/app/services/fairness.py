@@ -389,7 +389,7 @@ def analyze_fairness(
             except ImportError:
                 model_fairness = {"status": "unavailable", "message": "Install fairlearn to enable model-level fairness metrics."}
             except Exception as exc:
-                model_fairness = {"status": "error", "message": f"Fairness model evaluation error: {str(exc)[:250]}"}
+                model_fairness = {"status": "error", "message": "The holdout model could not be evaluated. Check class counts and group coverage."}
 
     recommendations = []
     if representation["underrepresented_groups"]:

@@ -1,7 +1,9 @@
 import React from 'react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import LandingPage from '../page';
+
+vi.mock('@/lib/api', () => ({ apiFetch: vi.fn().mockResolvedValue({}) }));
 
 describe('LandingPage', () => {
   it('renders DataDoctor AI engines and value propositions', () => {

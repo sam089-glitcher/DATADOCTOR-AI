@@ -40,7 +40,7 @@ export default function FairnessPage() {
         .then((res) => setResult(res.fairness))
         .catch(() => setResult(null));
     }
-  }, [activeDataset?.id]);
+  }, [activeDataset]);
 
   const runFairness = async () => {
     if (!activeDataset || !sensitiveCol) return;
@@ -170,7 +170,7 @@ export default function FairnessPage() {
                           <Tooltip
                             contentStyle={{ backgroundColor: '#111214', borderColor: '#27292E', borderRadius: '12px', color: '#FFFFFF', fontSize: '11px' }}
                           />
-                          <Bar dataKey="percentage" name="Group Share %" fill="#111214" radius={[6, 6, 0, 0]} />
+                          <Bar isAnimationActive={false} dataKey="percentage" name="Group Share %" fill="#111214" radius={[6, 6, 0, 0]} />
                         </BarChart>
                       </ResponsiveContainer>
                     </div>
@@ -274,9 +274,9 @@ export default function FairnessPage() {
                               contentStyle={{ backgroundColor: '#111214', borderColor: '#27292E', borderRadius: '12px', color: '#FFFFFF', fontSize: '11px' }}
                             />
                             <Legend wrapperStyle={{ fontSize: '11px' }} />
-                            <Bar dataKey="selection_rate" name="Selection Rate" fill="#111214" radius={[6, 6, 0, 0]} />
-                            <Bar dataKey="true_positive_rate" name="TPR" fill="#84CC16" radius={[6, 6, 0, 0]} />
-                            <Bar dataKey="false_positive_rate" name="FPR" fill="#F59E0B" radius={[6, 6, 0, 0]} />
+                            <Bar isAnimationActive={false} dataKey="selection_rate" name="Selection Rate" fill="#111214" radius={[6, 6, 0, 0]} />
+                            <Bar isAnimationActive={false} dataKey="true_positive_rate" name="TPR" fill="#84CC16" radius={[6, 6, 0, 0]} />
+                            <Bar isAnimationActive={false} dataKey="false_positive_rate" name="FPR" fill="#F59E0B" radius={[6, 6, 0, 0]} />
                           </BarChart>
                         </ResponsiveContainer>
                       </div>

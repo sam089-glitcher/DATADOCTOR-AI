@@ -1,3 +1,4 @@
+from tests.conftest import preview_and_apply
 import io
 import numpy as np
 import pandas as pd
@@ -33,8 +34,7 @@ def test_optimization_preview_apply_preserve_original_and_rollback(client):
     assert len(client.get(f"/api/v1/datasets/{ds_id}", headers=headers).json()["versions"]) == 1
 
     # Apply optimization (dedup + missing indicators + median + mode + winsorization + variance_threshold + smotenc)
-    app_resp = client.post(
-        f"/api/v1/datasets/{ds_id}/optimization/apply",
+    app_resp = preview_and_apply(client, ds_id,
         headers=headers,
         json={
             "strategy_name": "Balanced Leakage-Free Pipeline",
@@ -94,8 +94,7 @@ def test_leakage_prevention_train_fit_only_and_feature_selection_pca(client):
     )
     ds_id = up.json()["id"]
 
-    res = client.post(
-        f"/api/v1/datasets/{ds_id}/optimization/apply",
+    res = preview_and_apply(client, ds_id,
         headers=headers,
         json={
             "strategy_name": "FeaturePruneAndPCA",

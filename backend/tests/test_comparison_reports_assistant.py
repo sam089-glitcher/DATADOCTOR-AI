@@ -1,3 +1,4 @@
+from tests.conftest import preview_and_apply
 from tests.conftest import register_and_login
 from tests.fixtures.datasets import df_to_csv_bytes, make_binary_imbalanced_fairness_df
 
@@ -30,8 +31,7 @@ def test_comparison_reports_and_ai_assistant(client):
     )
 
     # 3. Optimization + Optimized model
-    opt = client.post(
-        f"/api/v1/datasets/{ds_id}/optimization/apply",
+    opt = preview_and_apply(client, ds_id,
         headers=headers,
         json={"strategy_name": "FullClean", "accept_recommended": True},
     )

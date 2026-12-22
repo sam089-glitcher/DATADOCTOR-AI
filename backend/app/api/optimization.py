@@ -1,19 +1,19 @@
+from app.services.prescriptions import prescribe
+from app.services.preview import issue_preview, verify_preview
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 from app.core.database import get_db
 from app.core.security import get_current_user, get_owned_dataset
 from app.core.storage import get_storage
 from app.models.entities import (
-    AnalysisResult,
+    AnalysisResult, Dataset, new_id,
     DatasetVersion,
-    FairnessResult,
-    ModelExperiment,
     OptimizationRun,
     TransformationRecord,
     User,
 )
 from app.schemas.optimization import OptimizationConfigRequest, OptimizationRollbackRequest
-from app.services.comparison import build_before_after_comparison
+from app.services.comparison import build_before_after_comparison, evaluation_data
 from app.services.job_runner import load_dataset_df, resolve_version
 from app.services.loader import infer_schema, save_version_dataframe
 from app.services.optimization import execute_optimization_pipeline, recommend_optimization_steps
@@ -25,17 +25,23 @@ router = APIRouter(prefix="/datasets", tags=["optimization_and_comparison"])
 @router.get("/{dataset_id}/optimization/recommendations")
 def get_optimization_recommendations(
     dataset_id: str,
+    target_column: str | None = None,
     version_id: str | None = None,
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
     ds = get_owned_dataset(dataset_id, current_user, db)
     df, version = load_dataset_df(db, ds, version_id)
-    steps = recommend_optimization_steps(df, ds.default_target_column)
+    target = target_column or ds.default_target_column
+    if target and target not in df:
+        raise HTTPException(422, "Choose a target in the selected version.")
+    profile = profile_dataset(df)
+    steps = recommend_optimization_steps(df, target, profile)
     return {
         "dataset_id": ds.id,
         "version_id": version.id,
-        "target_column": ds.default_target_column,
+        "target_column": target,
+        "prescriptions": prescribe(df, profile, target),
         "recommended_steps": steps,
     }
 
@@ -61,6 +67,7 @@ def preview_optimization(
     transformed_df = result["transformed_df"]
     return {
         "dataset_id": ds.id,
+        "preview_token": issue_preview(current_user, ds, version, payload),
         "source_version_id": version.id,
         "before_summary": result["before_summary"],
         "after_summary": result["after_summary"],
@@ -68,7 +75,7 @@ def preview_optimization(
         "pipeline_summary": result["pipeline_summary"],
         "warnings": result["warnings"],
         "preview_columns": [str(c) for c in transformed_df.columns],
-        "preview_rows": transformed_df.head(10).where(transformed_df.notna(), None).to_dict(orient="records"),
+        "preview_rows": transformed_df.head(10).astype(object).where(transformed_df.head(10).notna(), None).to_dict(orient="records"),
     }
 
 
@@ -80,7 +87,10 @@ def apply_optimization(
     db: Session = Depends(get_db),
 ):
     ds = get_owned_dataset(dataset_id, current_user, db)
-    df, source_version = load_dataset_df(db, ds, payload.version_id)
+    ds = db.query(Dataset).filter_by(id=ds.id).populate_existing().with_for_update().one()
+    source_version = resolve_version(db, ds, payload.version_id)
+    verify_preview(current_user, ds, source_version, payload)
+    df, source_version = load_dataset_df(db, ds, source_version.id)
     target = payload.target_column if payload.target_column is not None else ds.default_target_column
     steps = [s.model_dump() for s in payload.steps]
     if not steps and not payload.accept_recommended:
@@ -103,8 +113,7 @@ def apply_optimization(
     )
     next_num = (max_v[0] if max_v else 0) + 1
     storage = get_storage()
-    version_key = f"versions/{current_user.id}/{ds.id}/v{next_num}.csv"
-    save_version_dataframe(transformed_df, version_key, storage)
+    version_key = f"versions/{current_user.id}/{ds.id}/v{next_num}-{new_id()}.csv"
 
     new_schema = infer_schema(transformed_df)
     new_prof = profile_dataset(transformed_df)
@@ -130,7 +139,7 @@ def apply_optimization(
         output_version_id=new_ver.id,
         status="completed",
         strategy_name=payload.strategy_name or "custom",
-        config_json=payload.model_dump(),
+        config_json=payload.model_dump(exclude={"preview_token"}),
         before_summary_json=result["before_summary"],
         after_summary_json=result["after_summary"],
         pipeline_summary_json=result["pipeline_summary"],
@@ -170,7 +179,19 @@ def apply_optimization(
     if target:
         ds.default_target_column = target
 
-    db.commit()
+    def reserve(byte_count):
+        from app.services.plans import require
+        require(db, current_user.organization_id, "storage_mb", byte_count)
+        new_ver.summary_json = {**new_ver.summary_json, "stored_bytes": byte_count}
+
+    try:
+        save_version_dataframe(transformed_df, version_key, storage, reserve)
+        db.commit()
+    except Exception:
+        db.rollback()
+        storage.delete(version_key)
+        storage.delete(version_key + ".meta.json")
+        raise
     db.refresh(opt_run)
     db.refresh(new_ver)
 
@@ -322,56 +343,7 @@ def get_before_after_comparison(
     orig_df, _ = load_dataset_df(db, ds, v0.id)
     opt_df, _ = load_dataset_df(db, ds, active_ver.id)
 
-    exps = (
-        db.query(ModelExperiment)
-        .filter(ModelExperiment.dataset_id == ds.id)
-        .order_by(ModelExperiment.created_at.asc())
-        .all()
-    )
-    baseline_exps = []
-    optimized_exps = []
-    for e in exps:
-        if not e.metrics:
-            continue
-        item = {
-            "id": e.id,
-            "version_id": e.version_id,
-            "experiment_role": e.experiment_role,
-            "task_type": e.task_type,
-            "model_name": e.model_name,
-            "imbalance_method": e.imbalance_method,
-            "primary_metric_name": e.metrics.primary_metric_name,
-            "train_score": e.metrics.train_score,
-            "validation_score": e.metrics.validation_score,
-            "test_score": e.metrics.test_score,
-            "cv_mean": e.metrics.cv_mean,
-            "cv_std": e.metrics.cv_std,
-            "generalization_gap": e.metrics.generalization_gap,
-            "diagnosis": e.metrics.diagnosis,
-            "validation_metrics": e.metrics.validation_metrics_json,
-            "test_metrics": e.metrics.test_metrics_json,
-        }
-        if e.experiment_role == "baseline":
-            baseline_exps.append(item)
-        else:
-            optimized_exps.append(item)
-
-    fairness_rows = (
-        db.query(FairnessResult)
-        .filter(FairnessResult.dataset_id == ds.id)
-        .order_by(FairnessResult.created_at.asc())
-        .all()
-    )
-    fairness_history = [
-        {
-            "id": f.id,
-            "version_id": f.version_id,
-            "sensitive_column": f.sensitive_column,
-            "result_json": f.result_json,
-            "created_at": f.created_at,
-        }
-        for f in fairness_rows
-    ]
+    baseline_exps, optimized_exps, fairness_history, _ = evaluation_data(db, ds, v0.id, active_ver.id)
 
     return build_before_after_comparison(
         original_df=orig_df,

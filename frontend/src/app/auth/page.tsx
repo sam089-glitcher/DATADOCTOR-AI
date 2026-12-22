@@ -7,7 +7,8 @@ import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Activity, ArrowRight, Lock, Mail, User } from 'lucide-react';
-import { api, setAuthToken } from '@/lib/api';
+import { api, setSignedIn } from '@/lib/api';
+import { AccountControls } from '@/components/AccountControls';
 import { useWorkspace } from '@/context/workspace-context';
 import { Alert, Button, Card, Input, Label } from '@/components/ui/primitives';
 
@@ -47,8 +48,8 @@ function AuthFormInner() {
     setServerError('');
     setSubmitting(true);
     try {
-      const res = await api.login(values);
-      setAuthToken(res.access_token);
+      await api.login(values);
+      setSignedIn(true);
       await refreshUser();
       router.push('/dashboard');
     } catch (e) {
@@ -62,8 +63,8 @@ function AuthFormInner() {
     setServerError('');
     setSubmitting(true);
     try {
-      const res = await api.register(values);
-      setAuthToken(res.access_token);
+      await api.register(values);
+      setSignedIn(true);
       await refreshUser();
       router.push('/dashboard');
     } catch (e) {
@@ -186,6 +187,7 @@ function AuthFormInner() {
             </Button>
           </form>
         )}
+        {mode === 'login' && <AccountControls recovery/>}
       </Card>
     </div>
   );

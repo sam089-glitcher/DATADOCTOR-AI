@@ -11,6 +11,17 @@ os.environ["DATABASE_URL"] = f"sqlite:///{(TEST_TMP_DIR / 'test.db').as_posix()}
 os.environ["LOCAL_STORAGE_PATH"] = (TEST_TMP_DIR / "private_storage").as_posix()
 os.environ["TEMP_DIR"] = (TEST_TMP_DIR / "tmp").as_posix()
 os.environ["SECRET_KEY"] = "test-secret-key-for-pytest-only-123456"
+os.environ["ENVIRONMENT"] = "test"
+os.environ["NOTIFICATION_HOOKS"] = "{}"
+os.environ["SMTP_USER"] = ""
+os.environ["SMTP_HOST"] = ""
+os.environ["STORAGE_BACKEND"] = "local"
+os.environ["MONGO_SOURCES"] = "{}"
+os.environ["PLATFORM_OPERATORS"] = "[]"
+os.environ["FILE_SOURCES"] = "{}"
+os.environ["MYSQL_SOURCES"] = "{}"
+os.environ["POSTGRES_SOURCES"] = "{}"
+os.environ["PLAN_OVERRIDES"] = "{}"
 os.environ["USE_CELERY"] = "false"
 os.environ["RATE_LIMIT_PER_MINUTE"] = "2000"
 
@@ -46,3 +57,10 @@ def register_and_login(client: TestClient, email: str, password: str = "StrongPa
         assert reg.status_code == 201, reg.text
         token = reg.json()["access_token"]
     return {"Authorization": f"Bearer {token}"}
+
+
+def preview_and_apply(client, dataset_id, headers, json):
+    base = f"/api/v1/datasets/{dataset_id}/optimization"
+    preview = client.post(base + "/preview", headers=headers, json=json)
+    assert preview.status_code == 200, preview.text
+    return client.post(base + "/apply", headers=headers, json={**json, "preview_token": preview.json()["preview_token"]})

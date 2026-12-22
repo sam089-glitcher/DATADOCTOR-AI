@@ -1,4 +1,5 @@
 'use client';
+import { ReviewConfirmation } from '@/components/GettingStarted';
 
 import React, { useEffect, useState } from 'react';
 import { CheckCircle2, Eye, History, Plus, RotateCcw, Sparkles, Trash2, Wand2 } from 'lucide-react';
@@ -73,6 +74,7 @@ export default function OptimizationPage() {
   const { activeDataset, refreshDatasets } = useWorkspace();
   const [strategyName, setStrategyName] = useState('Custom Pipeline');
   const [targetCol, setTargetCol] = useState('');
+  const [advice, setAdvice] = useState<any[]>();
   const [steps, setSteps] = useState<any[]>([]);
   const [newCategory, setNewCategory] = useState('missing_data');
   const [newMethod, setNewMethod] = useState('median_imputation');
@@ -81,6 +83,10 @@ export default function OptimizationPage() {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
+
+  useEffect(() => {
+    setPreview(null);
+  }, [steps, strategyName, targetCol, activeDataset?.active_version_id]);
 
   const loadHistory = async (id: string) => {
     try {
@@ -95,17 +101,19 @@ export default function OptimizationPage() {
     if (activeDataset) {
       setTargetCol(activeDataset.default_target_column || '');
       setPreview(null);
+      setAdvice(undefined);
       setSteps([]);
       loadHistory(activeDataset.id);
     }
-  }, [activeDataset?.id]);
+  }, [activeDataset]);
 
   const loadRecommended = async () => {
     if (!activeDataset) return;
     setError('');
     setBusy(true);
     try {
-      const res = await api.getOptimizationRecommendations(activeDataset.id);
+      const res = await api.getOptimizationRecommendations(activeDataset.id, targetCol);
+      setAdvice(res.prescriptions);
       setSteps(
         (res.recommended_steps || []).map((s: any) => ({
           category: s.category,
@@ -115,7 +123,7 @@ export default function OptimizationPage() {
           reason: s.reason,
         }))
       );
-      setStrategyName('Recommended Leakage-Free Pipeline');
+      setStrategyName('Recommended Pipeline');
       setMessage(`Loaded ${res.recommended_steps?.length || 0} recommended transformation steps.`);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Failed to load recommendations.');
@@ -158,6 +166,7 @@ export default function OptimizationPage() {
     setMessage('');
     try {
       const res = await api.applyOptimization(activeDataset.id, {
+        preview_token: preview?.preview_token,
         strategy_name: strategyName,
         target_column: targetCol || null,
         steps,
@@ -175,7 +184,7 @@ export default function OptimizationPage() {
   };
 
   const rollbackTo = async (versionId: string) => {
-    if (!activeDataset) return;
+    if (!activeDataset || !confirm('Switch the active version? All saved versions will remain available.')) return;
     setBusy(true);
     setError('');
     setMessage('');
@@ -196,23 +205,38 @@ export default function OptimizationPage() {
   return (
     <AppShell
       title="Step 7 · Automatic Optimization Studio"
-      subtitle="Build, preview, apply, and roll back leakage-free scikit-learn & imbalanced-learn pipelines"
+      subtitle="Build, preview, apply, and roll back scikit-learn & imbalanced-learn pipelines"
     >
       {!activeDataset ? (
         <NoDatasetSelected />
       ) : (
         <div className="space-y-6">
-          <Alert tone="info" title="Data Leakage & Immutability Guarantee">
-            Original uploaded files are never overwritten. Every optimization creates an immutable DatasetVersion, fits
-            imputers/scalers/selectors strictly on an 80% training split, and attaches resampling to training CV folds only.
+          <Alert tone="info" title="Preview before saving">
+            Saving creates a separate version. Check rare values before clipping them. For independent evaluation, train on the original and fit preprocessing inside each fold.
           </Alert>
 
+          {advice && <Card className="space-y-3 p-5 text-sm">
+            <h2 className="text-lg font-bold">Smart Prescriptions · {advice.length} findings</h2>
+            <p>Counts describe the source version. Review-only findings may require a source correction. Preview measures the selected steps together.</p>
+            <div className="max-h-80 overflow-y-auto">{advice.map((a,i)=><details key={i} className="break-words border-t py-3">
+              <summary className="cursor-pointer font-semibold">{a.severity.toUpperCase()} · {a.issue} · {a.affected_records} records · {a.columns.slice(0,3).join(', ')}</summary>
+              <div className="mt-2 space-y-1 text-sm"><p>{a.explanation} {a.evidence}</p>
+                <p><b>Columns</b> · {a.columns.join(', ')}</p>
+                <p><b>Recommendation</b> · {a.recommendation}</p>
+                <p><b>Alternative</b> · {a.alternative}</p>
+                <p><b>Trade-off</b> · {a.side_effect}</p>
+                <p><b>Evidence limits</b> · {a.limitation}</p>
+                {a.expected && <p><b>Expected change</b> · {a.expected}</p>}
+              </div>
+            </details>)}</div>
+            <ReviewConfirmation/>
+          </Card>}
           <div className="grid gap-6 lg:grid-cols-[1.15fr_0.85fr]">
             <Card>
-              <CardHeader className="flex flex-row items-center justify-between gap-2">
+              <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2">
                 <div>
                   <CardTitle>Pipeline Transformation Builder</CardTitle>
-                  <CardDescription>Click Load Recommended for 1-click cleaning or customize individual steps</CardDescription>
+                  <CardDescription>Load Smart Prescriptions to review the evidence, then preview the proposed steps.</CardDescription>
                 </div>
                 <Button size="sm" variant="lime" onClick={loadRecommended} disabled={busy}>
                   <Sparkles className="h-3.5 w-3.5" />
@@ -227,8 +251,8 @@ export default function OptimizationPage() {
                   </div>
                   <div>
                     <Label htmlFor="opt-target">Target Column (excluded from feature transforms)</Label>
-                    <Select id="opt-target" value={targetCol} onChange={(e) => setTargetCol(e.target.value)}>
-                      <option value="">Unsupervised (no target)</option>
+                    <Select id="opt-target" value={targetCol} disabled={busy} onChange={(e) => {setTargetCol(e.target.value); setAdvice(undefined); setSteps([]);}}>
+                      <option value="">{activeDataset.default_target_column ? 'Use dataset default' : 'Unsupervised (no target)'}</option>
                       {columns.map((c: string) => (
                         <option key={c} value={c}>
                           {c}
@@ -242,7 +266,7 @@ export default function OptimizationPage() {
                   <div>
                     <Label>Category</Label>
                     <Select
-                      value={newCategory}
+                      aria-label="Transformation category" value={newCategory}
                       onChange={(e) => {
                         const cat = e.target.value;
                         setNewCategory(cat);
@@ -258,7 +282,7 @@ export default function OptimizationPage() {
                   </div>
                   <div>
                     <Label>Transformation Method</Label>
-                    <Select value={newMethod} onChange={(e) => setNewMethod(e.target.value)}>
+                    <Select aria-label="Transformation method" value={newMethod} onChange={(e) => setNewMethod(e.target.value)}>
                       {STEP_CATALOG[newCategory].methods.map((m) => (
                         <option key={m.id} value={m.id}>
                           {m.name}
@@ -311,7 +335,7 @@ export default function OptimizationPage() {
                     <Eye className="h-4 w-4" />
                     Preview Impact
                   </Button>
-                  <Button variant="primary" onClick={applySteps} disabled={busy}>
+                  <Button variant="primary" onClick={applySteps} disabled={busy || !preview?.preview_token || preview.dataset_id !== activeDataset.id}>
                     <Wand2 className="h-4 w-4 text-limeAccent" />
                     Apply Optimization & Save Version
                   </Button>

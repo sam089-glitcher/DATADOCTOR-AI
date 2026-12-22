@@ -18,6 +18,7 @@ import {
   Input,
   Label,
 } from '@/components/ui/primitives';
+import { AccountControls } from '@/components/AccountControls';
 import { useWorkspace } from '@/context/workspace-context';
 import { api } from '@/lib/api';
 import { formatBytes, formatDate } from '@/lib/utils';
@@ -43,7 +44,7 @@ export default function SettingsPage() {
     if (user?.retention_days) {
       form.setValue('retention_days', user.retention_days);
     }
-  }, [user?.retention_days]);
+  }, [user?.retention_days, form]);
 
   useEffect(() => {
     api
@@ -68,6 +69,7 @@ export default function SettingsPage() {
     setError('');
     setMessage('');
     try {
+      if (!window.confirm("Permanently delete " + name + " and all its versions and reports?")) return;
       await api.deleteDataset(id);
       if (activeDatasetId === id) {
         selectDataset(null);
@@ -95,10 +97,10 @@ export default function SettingsPage() {
                 <Shield className="h-4 w-4 text-ink" />
                 <CardTitle>Account & Retention Policy</CardTitle>
               </div>
-              <CardDescription>Configure automatic retention period for newly uploaded private datasets</CardDescription>
+              <CardDescription>Choose the expiry date for future uploads. Deletion requires a separate review.</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
-              <div className="grid grid-cols-2 gap-3 rounded-2xl border border-[#E5E7E1] bg-canvas p-4 text-xs">
+              <div className="grid break-all sm:grid-cols-2 gap-3 rounded-2xl border border-[#E5E7E1] bg-canvas p-4 text-xs">
                 <div>
                   <span className="text-muted">Full Name</span>
                   <div className="mt-0.5 font-bold text-ink">{user?.full_name}</div>
@@ -109,6 +111,7 @@ export default function SettingsPage() {
                 </div>
               </div>
 
+              {user && <AccountControls/>}
               <form onSubmit={form.handleSubmit(saveRetention)} className="flex flex-wrap items-end gap-3">
                 <div className="min-w-[180px] flex-1">
                   <Label htmlFor="ret-days">Retention Window (Days)</Label>
@@ -133,13 +136,13 @@ export default function SettingsPage() {
             <CardContent className="space-y-3 text-xs">
               <div className="flex items-center justify-between rounded-2xl border border-[#E5E7E1] bg-canvas px-4 py-3">
                 <span className="text-muted">Backend API Status</span>
-                <Badge variant="primary">
-                  <CheckCircle2 className="h-3 w-3" /> {apiHealth}
+                <Badge variant={apiHealth === 'Unavailable' ? 'danger' : apiHealth === 'Checking...' ? 'warning' : 'primary'}>
+                  {apiHealth.endsWith('(OK)') && <CheckCircle2 className="h-3 w-3" />} {apiHealth}
                 </Badge>
               </div>
               <div className="flex items-center justify-between rounded-2xl border border-[#E5E7E1] bg-canvas px-4 py-3">
                 <span className="text-muted">Data Isolation</span>
-                <span className="font-bold text-ink">Strict Per-User JWT & Storage Prefixes</span>
+                <span className="font-bold text-ink">Workspace membership and roles</span>
               </div>
               <div className="flex items-center justify-between rounded-2xl border border-[#E5E7E1] bg-canvas px-4 py-3">
                 <span className="text-muted">Original Data Protection</span>

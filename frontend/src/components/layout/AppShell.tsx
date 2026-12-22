@@ -5,6 +5,8 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import {
   Activity,
+  History,
+  Bell,
   BarChart3,
   Bot,
   BrainCircuit,
@@ -17,10 +19,13 @@ import {
   Menu,
   Scale,
   Settings,
+  Users,
+  CreditCard,
   UploadCloud,
   Wand2,
   X,
 } from 'lucide-react';
+import { switchWorkspace } from '@/lib/api';
 import { useWorkspace } from '@/context/workspace-context';
 import { Badge, Select } from '@/components/ui/primitives';
 import { cn } from '@/lib/utils';
@@ -50,6 +55,16 @@ const NAV_GROUPS = [
       { href: '/comparison', label: '8. Model Comparison', icon: GitCompare },
       { href: '/assistant', label: 'AI Assistant', icon: Bot },
       { href: '/reports', label: 'Reports & Exports', icon: FileDown },
+    ],
+  },
+  {
+    heading: 'Operations',
+    items: [
+      { href: '/monitoring', label: 'Monitoring & incidents', icon: Activity },
+      { href: '/time-machine', label: 'Data Time Machine', icon: History },
+      { href: '/notifications', label: 'Notifications', icon: Bell },
+      { href: '/team', label: 'Workspaces & team', icon: Users },
+      { href: '/subscription', label: 'Usage & subscription', icon: CreditCard },
       { href: '/settings', label: 'Settings', icon: Settings },
     ],
   },
@@ -66,18 +81,59 @@ export function AppShell({
 }) {
   const pathname = usePathname();
   const router = useRouter();
-  const { user, authLoading, datasets, activeDatasetId, activeDataset, selectDataset, logout } = useWorkspace();
+  const { user, scope, loadError, refreshUser, authLoading, datasets, activeDatasetId, activeDataset, selectDataset, logout } = useWorkspace();
+  const [dark,setDark]=useState(false);
+  useEffect(()=>{setDark(localStorage.getItem('dd-theme')==='dark');},[]);
   const [mobileOpen, setMobileOpen] = useState(false);
 
+  const trigger = React.useRef<HTMLButtonElement>(null);
+  const sidebar = React.useRef<HTMLElement>(null);
+
   useEffect(() => {
-    if (!authLoading && !user) {
+    if (!mobileOpen) return;
+    const opener = trigger.current;
+    const panel = sidebar.current;
+    const desktop = window.matchMedia('(min-width: 1024px)');
+    const resize = () => { if (desktop.matches) setMobileOpen(false); };
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setMobileOpen(false);
+      if (event.key !== 'Tab' || !panel) return;
+      const tabs = Array.from(panel.querySelectorAll<HTMLElement>(
+        'a[href], button:enabled, select:enabled, input:enabled'
+      )).filter(item => item.getClientRects().length);
+      const first = tabs[0], last = tabs[tabs.length - 1];
+      if (first && (event.shiftKey ? first : last) === document.activeElement) {
+        event.preventDefault();
+        (event.shiftKey ? last : first).focus();
+      }
+    };
+    panel?.querySelector<HTMLButtonElement>('[aria-label="Close sidebar"]')?.focus();
+    window.addEventListener('keydown', onKey);
+    desktop.addEventListener('change', resize);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      desktop.removeEventListener('change', resize);
+      if (!desktop.matches) opener?.focus();
+    };
+  }, [mobileOpen]);
+
+  useEffect(() => {
+    if (!authLoading && !user && !loadError) {
       router.replace('/auth');
     }
-  }, [authLoading, user, router]);
+  }, [authLoading, user, router, loadError]);
 
+  if (loadError) {
+    return <main className="mx-auto max-w-lg space-y-5 p-8">
+      <p role="alert">{loadError}</p>
+      <button onClick={() => refreshUser()} className="font-bold underline">Retry</button>{' '}
+      <button onClick={() => switchWorkspace('')} className="underline">Personal workspace</button>{' '}
+      <button onClick={logout} className="underline">Sign out</button>
+    </main>;
+  }
   if (authLoading || !user) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-canvas text-muted">
+      <div role="status" className="flex min-h-screen items-center justify-center bg-canvas text-muted">
         <div className="flex items-center gap-3 rounded-full border border-[#DFE2DA] bg-white px-6 py-3 text-sm font-semibold text-ink shadow-card">
           <span className="h-2.5 w-2.5 animate-pulse rounded-full bg-limeAccent" />
           <span>Loading DataDoctor AI workspace...</span>
@@ -87,12 +143,14 @@ export function AppShell({
   }
 
   return (
-    <div className="min-h-screen bg-canvas text-ink">
+    <div data-theme={dark?'dark':'light'} className="min-h-screen bg-canvas text-ink">
+      <a className="sr-only focus:not-sr-only focus:fixed focus:z-50 focus:bg-white focus:p-3" href="#workspace-content">Skip to workspace</a>
       {/* Sidebar */}
-      <aside
+      <aside id="workspace-navigation" ref={sidebar} aria-label="Workspace navigation"
+        role={mobileOpen ? "dialog" : undefined} aria-modal={mobileOpen || undefined}
         className={cn(
           'fixed inset-y-0 left-0 z-40 flex w-64 flex-col border-r border-[#E3E5DF] bg-white transition-transform duration-200 lg:translate-x-0',
-          mobileOpen ? 'translate-x-0' : '-translate-x-full'
+          mobileOpen ? 'translate-x-0' : 'invisible -translate-x-full lg:visible'
         )}
       >
         <div className="flex h-16 items-center gap-3 border-b border-[#ECEEE9] px-5">
@@ -118,10 +176,19 @@ export function AppShell({
           </button>
         </div>
 
+        {scope && <div className="px-4 pt-4">
+          <label htmlFor="active-workspace" className="text-xs font-semibold text-muted">Workspace</label>
+          <Select id="active-workspace" className="mt-1 w-full text-xs" value={scope.active}
+            onChange={e => switchWorkspace(e.target.value)}>
+            {scope.items.map((w: any) => <option value={w.id} key={w.id}>{w.organization} / {w.name}</option>)}
+          </Select>
+        </div>}
         <nav className="flex-1 space-y-5 overflow-y-auto px-3 py-5">
+          {scope?.role==='owner' && <Link href="/executive" className="block rounded-xl bg-subtle p-3 text-xs font-semibold">Executive report</Link>}
+          {scope?.operator && <Link href="/platform" className="block rounded-xl bg-obsidian p-3 text-xs text-white">Platform administration</Link>}
           {NAV_GROUPS.map((group) => (
             <div key={group.heading}>
-              <div className="mb-1.5 px-3 text-[10px] font-bold uppercase tracking-widest text-[#8B919C]">
+              <div className="mb-1.5 px-3 text-[11px] font-bold uppercase tracking-wider text-muted">
                 {group.heading}
               </div>
               <div className="space-y-1">
@@ -131,13 +198,14 @@ export function AppShell({
                   return (
                     <Link
                       key={item.href}
+                      aria-current={active ? "page" : undefined}
                       href={item.href}
                       onClick={() => setMobileOpen(false)}
                       className={cn(
                         'flex items-center gap-2.5 rounded-full px-3.5 py-2 text-xs font-semibold transition-all',
                         active
                           ? 'bg-obsidian text-white shadow-sm'
-                          : 'text-[#4B515C] hover:bg-subtle hover:text-ink'
+                          : 'text-muted hover:bg-subtle hover:text-ink'
                       )}
                     >
                       <Icon className={cn('h-4 w-4 shrink-0', active ? 'text-limeAccent' : 'text-[#7B818C]')} />
@@ -160,11 +228,8 @@ export function AppShell({
               <div className="truncate text-[10px] text-muted">{user.email}</div>
             </div>
             <button
-              onClick={() => {
-                logout();
-                router.push('/auth');
-              }}
-              title="Sign out"
+              onClick={logout}
+              title="Sign out" aria-label="Sign out"
               className="rounded-full p-1.5 text-muted hover:bg-white hover:text-red-600"
             >
               <LogOut className="h-4 w-4" />
@@ -187,7 +252,7 @@ export function AppShell({
             <button
               onClick={() => setMobileOpen(true)}
               className="rounded-full border border-[#D8DBD2] bg-white p-2 text-ink lg:hidden"
-              aria-label="Open menu"
+              ref={trigger} aria-controls="workspace-navigation" aria-label="Open menu" aria-expanded={mobileOpen}
             >
               <Menu className="h-4 w-4" />
             </button>
@@ -198,6 +263,8 @@ export function AppShell({
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5">
+            <button aria-pressed={dark} className="rounded-full border bg-white px-3 py-2 text-xs font-semibold"
+              onClick={()=>{localStorage.setItem('dd-theme',dark?'light':'dark');setDark(!dark);}}>Dark theme</button>
             {datasets.length > 0 && (
               <div className="flex items-center gap-2">
                 <span className="hidden text-xs font-medium text-muted sm:inline">Dataset:</span>
@@ -223,7 +290,7 @@ export function AppShell({
           </div>
         </header>
 
-        <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 md:px-8 md:py-8">{children}</main>
+        <main id="workspace-content" tabIndex={-1} className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 md:px-8 md:py-8">{children}</main>
       </div>
     </div>
   );

@@ -1,6 +1,6 @@
 from concurrent.futures import ThreadPoolExecutor
-from datetime import datetime, timezone
-import traceback
+from datetime import datetime, timezone, timedelta
+import logging
 from typing import Callable
 from celery import Celery
 from app.core.config import settings
@@ -13,6 +13,7 @@ celery_app = Celery(
     backend=settings.celery_result_backend,
 )
 celery_app.conf.update(
+    worker_prefetch_multiplier=1,
     task_serializer="json",
     accept_content=["json"],
     result_serializer="json",
@@ -25,14 +26,12 @@ celery_app.conf.update(
 _local_executor = ThreadPoolExecutor(max_workers=4, thread_name_prefix="datadoctor-worker")
 
 
-def update_job_progress(job_id: str, progress: int, stage_message: str) -> None:
+def update_job_progress(job_id: str, progress: int, stage_message: str, attempt) -> None:
     db = SessionLocal()
     try:
-        job = db.query(AnalysisJob).filter(AnalysisJob.id == job_id).first()
-        if job:
-            job.progress = max(0, min(100, int(progress)))
-            job.stage_message = stage_message[:255]
-            db.commit()
+        db.query(AnalysisJob).filter_by(id=job_id, status="running", started_at=attempt).update({
+            "progress": max(0, min(100, int(progress))), "stage_message": stage_message[:255]})
+        db.commit()
     finally:
         db.close()
 
@@ -42,19 +41,24 @@ def execute_job_by_id(job_id: str) -> None:
     from app.services.job_runner import run_persisted_job
 
     db = SessionLocal()
+    attempt = None
     try:
-        job = db.query(AnalysisJob).filter(AnalysisJob.id == job_id).first()
-        if not job:
+        claimed = db.query(AnalysisJob).filter_by(id=job_id, status="pending").update({"status": "running"})
+        if not claimed:
             return
-        job.status = "running"
+        job = db.get(AnalysisJob, job_id)
         job.progress = 5
         job.stage_message = "Initializing analysis worker"
-        job.started_at = datetime.now(timezone.utc)
+        attempt = job.started_at = datetime.now(timezone.utc)
         db.commit()
 
-        result_ref_id, result_summary = run_persisted_job(db, job, lambda p, msg: update_job_progress(job_id, p, msg))
+        result_ref_id, result_summary = run_persisted_job(db, job, lambda p, msg: update_job_progress(job_id, p, msg, attempt))
 
-        db.refresh(job)
+        # Fence off a lost worker. Commit its results and completion together or neither.
+        current = db.query(AnalysisJob).filter_by(id=job_id,status="running",started_at=attempt).with_for_update().first()
+        if not current:
+            db.rollback()
+            return
         job.status = "completed"
         job.progress = 100
         job.stage_message = "Completed"
@@ -64,14 +68,14 @@ def execute_job_by_id(job_id: str) -> None:
         db.commit()
     except Exception as exc:
         db.rollback()
-        job = db.query(AnalysisJob).filter(AnalysisJob.id == job_id).first()
-        if job:
+        job = db.query(AnalysisJob).filter_by(id=job_id,status="running",started_at=attempt).with_for_update().first()
+        if job and attempt:
             job.status = "failed"
-            job.error_message = f"{type(exc).__name__}: {str(exc)[:800]}"
+            job.error_message = "Analysis failed. Check the dataset, model settings and class sizes."
             job.stage_message = "Failed"
             job.completed_at = datetime.now(timezone.utc)
             db.commit()
-        traceback.print_exc()
+        logging.getLogger("datadoctor").error("Job failed (%s)", type(exc).__name__)
     finally:
         db.close()
 
@@ -98,3 +102,33 @@ def dispatch_background_job(job: AnalysisJob, db, run_sync: bool = False) -> Ana
 
     _local_executor.submit(execute_job_by_id, job.id)
     return job
+
+def recover_jobs():
+    """Recover interrupted Celery claims after the hard runtime budget plus a safety margin."""
+    if not settings.use_celery:
+        return
+    now = datetime.now(timezone.utc)
+    cutoff = now - timedelta(seconds=settings.processing_timeout_seconds + 120)
+    with SessionLocal() as db:
+        rows = db.query(AnalysisJob).filter(
+            ((AnalysisJob.status == "running") & (AnalysisJob.started_at < cutoff)) |
+            ((AnalysisJob.status == "pending") & (AnalysisJob.created_at < cutoff) &
+             (AnalysisJob.celery_task_id.is_(None)))
+        ).order_by(AnalysisJob.created_at).limit(20).with_for_update(skip_locked=True).all()
+        pending = []
+        for job in rows:
+            retries = job.config_json.get("_worker_recoveries", 0)
+            if retries >= 2:
+                job.status,job.completed_at = "failed",now
+                job.error_message = "Worker interrupted repeatedly. Review capacity and retry manually."
+                job.stage_message = "Interrupted"
+                continue
+            job.config_json = {**job.config_json, "_worker_recoveries": retries + 1}
+            job.status, job.started_at, job.celery_task_id = "pending",None,None
+            job.stage_message, job.progress = "Recovering interrupted job",0
+            pending.append(job.id)
+        db.commit()
+        for key in pending:
+            task = run_celery_job.delay(key)
+            db.query(AnalysisJob).filter_by(id=key,status="pending").update({"celery_task_id":str(task.id)})
+            db.commit()

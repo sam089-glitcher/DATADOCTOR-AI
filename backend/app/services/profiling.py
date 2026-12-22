@@ -2,6 +2,7 @@ import math
 from typing import Any
 import numpy as np
 import pandas as pd
+from app.core.config import settings
 from app.services.loader import infer_column_type
 
 
@@ -75,10 +76,11 @@ def _numeric_histogram(clean: pd.Series, bins: int = 10) -> list[dict[str, Any]]
 def profile_dataset(df: pd.DataFrame) -> dict[str, Any]:
     rows, cols = df.shape
     total_cells = max(rows * cols, 1)
-    missing_by_col = df.isna().sum()
+    nulls = df.isna()
+    missing_by_col = nulls.sum()
     missing_cells = int(missing_by_col.sum())
 
-    row_missing_counts = df.isna().sum(axis=1)
+    row_missing_counts = nulls.sum(axis=1)
     missing_rows = int((row_missing_counts > 0).sum())
     row_missing_pcts = (row_missing_counts / max(cols, 1)) * 100.0
     row_missing_buckets = {
@@ -92,7 +94,7 @@ def profile_dataset(df: pd.DataFrame) -> dict[str, Any]:
     cols_with_missing = [str(c) for c in df.columns if missing_by_col[c] > 0]
     missingness_patterns = []
     if cols_with_missing:
-        indicator = df[cols_with_missing].isna()
+        indicator = nulls[cols_with_missing]
         pattern_counts = indicator.value_counts().head(8)
         for idx, count in pattern_counts.items():
             flags = idx if isinstance(idx, tuple) else (idx,)
@@ -106,6 +108,7 @@ def profile_dataset(df: pd.DataFrame) -> dict[str, Any]:
                     }
                 )
 
+    del nulls, row_missing_counts, row_missing_pcts
     empty_columns = [str(c) for c in df.columns if int(missing_by_col[c]) == rows]
     duplicate_rows = int(df.duplicated().sum())
     duplicate_pct = round(float(duplicate_rows / max(rows, 1) * 100), 2)
@@ -148,6 +151,7 @@ def profile_dataset(df: pd.DataFrame) -> dict[str, Any]:
     mixed_type_columns: list[dict[str, Any]] = []
     inconsistent_categorical_columns: list[dict[str, Any]] = []
     outlier_summary: list[dict[str, Any]] = []
+    robust_cols = set()
     outlier_pcts: list[float] = []
     skew_flags: list[dict[str, Any]] = []
 
@@ -157,7 +161,7 @@ def profile_dataset(df: pd.DataFrame) -> dict[str, Any]:
         s = df[col]
         inferred = infer_column_type(s)
         non_null = s.dropna()
-        missing = int(s.isna().sum())
+        missing = int(missing_by_col[col])
         missing_pct = round(float(missing / max(rows, 1) * 100), 2)
         nunique = int(non_null.nunique())
         unique_pct = round(float(nunique / max(rows, 1) * 100), 2)
@@ -216,10 +220,10 @@ def profile_dataset(df: pd.DataFrame) -> dict[str, Any]:
                 mad = float(np.median(np.abs(clean - med)))
                 mean = float(clean.mean())
                 std = float(clean.std(ddof=1)) if len(clean) > 1 else 0.0
-                skew = _num(clean.skew(), 4) if len(clean) >= 3 else 0.0
-                kurt = _num(clean.kurt(), 4) if len(clean) >= 4 else 0.0
+                skew = _num(clean.skew(), 4) if len(clean) >= 3 else None
+                kurt = _num(clean.kurt(), 4) if len(clean) >= 4 else None
 
-                iqr_mask = (clean < q1 - 1.5 * iqr) | (clean > q3 + 1.5 * iqr) if iqr > 0 else pd.Series(False, index=clean.index)
+                iqr_mask = (clean < q1 - 1.5 * iqr) | (clean > q3 + 1.5 * iqr)
                 iqr_count = int(iqr_mask.sum())
 
                 z_applicable = skew is not None and abs(skew) <= 1.0 and std > 0
@@ -236,7 +240,9 @@ def profile_dataset(df: pd.DataFrame) -> dict[str, Any]:
                     mad_count = iqr_count
 
                 robust_pct = round(float(mad_count / len(clean) * 100), 2)
-                outlier_pcts.append(robust_pct)
+                if len(clean) >= 4 and (mad > 0 or iqr > 0):
+                    robust_cols.add(col)
+                    outlier_pcts.append(robust_pct)
 
                 col_entry["outliers"] = iqr_count
                 col_entry["outlier_methods"] = {
@@ -289,10 +295,10 @@ def profile_dataset(df: pd.DataFrame) -> dict[str, Any]:
     corr_cols = numeric_cols_for_corr[:20]
     correlation_matrix: dict[str, Any] = {"columns": [], "matrix": [], "high_correlations": []}
     if len(corr_cols) >= 2:
-        corr_df = df[corr_cols].corr(method="pearson").fillna(0.0)
+        corr_df = df[corr_cols].corr(method="pearson")
         correlation_matrix["columns"] = corr_cols
         correlation_matrix["matrix"] = [
-            [round(float(corr_df.iloc[i, j]), 3) for j in range(len(corr_cols))]
+            [_num(corr_df.iloc[i, j], 3) for j in range(len(corr_cols))]
             for i in range(len(corr_cols))
         ]
         pairs = []
@@ -327,14 +333,12 @@ def profile_dataset(df: pd.DataFrame) -> dict[str, Any]:
     high_card_penalty = (len(high_cardinality_columns) / max(cols, 1)) * 35.0
     structural_readiness_score = max(0.0, 100.0 - skew_penalty - high_card_penalty)
 
-    health_score = round(
-        0.35 * completeness_score
-        + 0.20 * uniqueness_score
-        + 0.20 * consistency_score
-        + 0.15 * outlier_stability_score
-        + 0.10 * structural_readiness_score,
-        1,
-    )
+    weights = list(settings.health_weights)
+    if not outlier_pcts:
+        weights[3] = 0
+    weights = [w / sum(weights) for w in weights]
+    scores = (completeness_score, uniqueness_score, consistency_score, outlier_stability_score, structural_readiness_score)
+    health_score = round(sum(w * v for w, v in zip(weights, scores)), 1)
 
     health_breakdown = {
         "formula": "0.35*Completeness + 0.20*Uniqueness + 0.20*Consistency + 0.15*OutlierStability + 0.10*StructuralReadiness",
@@ -347,6 +351,26 @@ def profile_dataset(df: pd.DataFrame) -> dict[str, Any]:
             {"name": "Structural Readiness", "weight": 0.10, "score": round(structural_readiness_score, 1), "detail": f"{len(skew_flags)} highly skewed numeric columns, {len(high_cardinality_columns)} high-cardinality categorical columns"},
         ],
     }
+
+    evidence = [
+        (cols_with_missing, "100 × observed cells / total cells", "Check missing fields at the source before imputing."),
+        (col_list if duplicate_rows else [], "100 − 2.5 × duplicate row percentage", "Verify repeated events against business keys before removing them."),
+        (empty_columns + constant_columns + [c["column"] for c in mixed_type_columns + inconsistent_categorical_columns],
+         "100 − 3.5 × (15 × empty + 10 × mixed + 8 × inconsistent + 5 × constant) / columns", "Standardize types and review constant fields."),
+        ([o["column"] for o in outlier_summary if o["column"] in robust_cols and o["mad_outliers"]],
+         "100 − 2 × mean outlier percentage (modified Z above 3.5, IQR fallback, at least four finite values with spread)", "Check rare observations against domain limits. They may be valid."),
+        ([c["column"] for c in skew_flags + high_cardinality_columns],
+         "100 − 25 × skewed numeric fraction − 35 × high-cardinality fraction of columns", "Check identifiers and long tails before encoding."),
+    ]
+    for i, (comp, (affected, calculation, action)) in enumerate(zip(health_breakdown["components"], evidence)):
+        comp.update(weight=weights[i], applicable=bool(weights[i]), columns=sorted(set(affected)),
+                    calculation=calculation, action=action, points_lost=round(weights[i] * (100 - scores[i]), 3))
+        if not weights[i]:
+            comp.update(score=None, detail="No eligible numeric observations. Weight redistributed.")
+    health_breakdown["scope"] = f"All {rows} rows. Components have a floor of zero. Weights are normalized across applicable checks."
+    health_breakdown["formula"] = " + ".join(
+        f"{c['weight']:.4g} × {c['name']}" for c in health_breakdown["components"] if c["applicable"]
+    )
 
     return {
         "rows": int(rows),

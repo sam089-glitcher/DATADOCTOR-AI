@@ -2,6 +2,7 @@ from io import BytesIO
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import StreamingResponse
 from sqlalchemy.orm import Session
+from app.models.tenancy import DatasetScope
 from app.core.database import get_db
 from app.core.security import get_current_user, get_owned_dataset, sanitize_filename
 from app.core.storage import get_storage
@@ -17,7 +18,7 @@ from app.models.entities import (
 )
 from app.schemas.reports import AssistantExplainRequest, GenerateReportRequest
 from app.services.assistant import generate_assistant_explanation
-from app.services.comparison import build_before_after_comparison
+from app.services.comparison import build_before_after_comparison, evaluation_data
 from app.services.fairness import analyze_fairness
 from app.services.imbalance import analyze_imbalance
 from app.services.job_runner import load_dataset_df, resolve_version
@@ -27,10 +28,10 @@ from app.services.reports import build_report_payload, render_report_bytes
 router = APIRouter(tags=["reports_and_assistant"])
 
 
-def _latest_analysis(db: Session, dataset_id: str, analysis_type: str) -> dict | None:
+def _latest_analysis(db: Session, dataset_id: str, version_id: str, analysis_type: str) -> dict | None:
     row = (
         db.query(AnalysisResult)
-        .filter(AnalysisResult.dataset_id == dataset_id, AnalysisResult.analysis_type == analysis_type)
+        .filter(AnalysisResult.dataset_id == dataset_id, AnalysisResult.version_id == version_id, AnalysisResult.analysis_type == analysis_type)
         .order_by(AnalysisResult.created_at.desc())
         .first()
     )
@@ -47,6 +48,9 @@ def generate_report(
     ds = get_owned_dataset(dataset_id, current_user, db)
     df, version = load_dataset_df(db, ds, payload.version_id)
 
+    from app.services.plans import require
+    if payload.report_type in {"fairness", "diagnostics", "comparison", "optimization"}:
+        require(db, current_user.organization_id, "advanced_reports")
     rtype = payload.report_type
     content_data: dict = {}
     recommendations: list[str] = []
@@ -63,13 +67,13 @@ def generate_report(
     elif rtype == "imbalance":
         if not ds.default_target_column:
             raise HTTPException(422, "Set or select a target column on the dataset before generating an imbalance report.")
-        imb = _latest_analysis(db, ds.id, "imbalance") or analyze_imbalance(df, ds.default_target_column)
+        imb = _latest_analysis(db, ds.id, version.id, "imbalance") or analyze_imbalance(df, ds.default_target_column)
         content_data = imb or {}
         recommendations = (imb or {}).get("recommendations", [])
     elif rtype == "fairness":
         fair_row = (
             db.query(FairnessResult)
-            .filter(FairnessResult.dataset_id == ds.id)
+            .filter(FairnessResult.dataset_id == ds.id, FairnessResult.version_id == version.id)
             .order_by(FairnessResult.created_at.desc())
             .first()
         )
@@ -83,7 +87,7 @@ def generate_report(
     elif rtype == "diagnostics":
         exps = (
             db.query(ModelExperiment)
-            .filter(ModelExperiment.dataset_id == ds.id)
+            .filter(ModelExperiment.dataset_id == ds.id, ModelExperiment.version_id == version.id)
             .order_by(ModelExperiment.created_at.desc())
             .all()
         )
@@ -111,7 +115,7 @@ def generate_report(
     elif rtype == "optimization":
         runs = (
             db.query(OptimizationRun)
-            .filter(OptimizationRun.dataset_id == ds.id)
+            .filter(OptimizationRun.dataset_id == ds.id, OptimizationRun.output_version_id == version.id)
             .order_by(OptimizationRun.created_at.desc())
             .all()
         )
@@ -137,45 +141,14 @@ def generate_report(
             .first()
         ) or version
         orig_df, _ = load_dataset_df(db, ds, v0.id)
-        exps = db.query(ModelExperiment).filter(ModelExperiment.dataset_id == ds.id).all()
-        base_exps = [
-            {
-                "task_type": e.task_type,
-                "model_name": e.model_name,
-                "validation_score": e.metrics.validation_score,
-                "test_score": e.metrics.test_score,
-                "cv_mean": e.metrics.cv_mean,
-                "cv_std": e.metrics.cv_std,
-                "generalization_gap": e.metrics.generalization_gap,
-                "validation_metrics": e.metrics.validation_metrics_json,
-                "test_metrics": e.metrics.test_metrics_json,
-            }
-            for e in exps
-            if e.metrics and e.experiment_role == "baseline"
-        ]
-        opt_exps = [
-            {
-                "task_type": e.task_type,
-                "model_name": e.model_name,
-                "validation_score": e.metrics.validation_score,
-                "test_score": e.metrics.test_score,
-                "cv_mean": e.metrics.cv_mean,
-                "cv_std": e.metrics.cv_std,
-                "generalization_gap": e.metrics.generalization_gap,
-                "validation_metrics": e.metrics.validation_metrics_json,
-                "test_metrics": e.metrics.test_metrics_json,
-            }
-            for e in exps
-            if e.metrics and e.experiment_role != "baseline"
-        ]
-        f_rows = db.query(FairnessResult).filter(FairnessResult.dataset_id == ds.id).order_by(FairnessResult.created_at.asc()).all()
+        base_exps, opt_exps, history, _ = evaluation_data(db, ds, v0.id, version.id)
         content_data = build_before_after_comparison(
             orig_df,
             df,
             ds.default_target_column,
             base_exps,
             opt_exps,
-            [{"sensitive_column": f.sensitive_column, "result_json": f.result_json} for f in f_rows],
+            history,
             {"id": v0.id, "label": v0.label, "version_number": v0.version_number},
             {"id": version.id, "label": version.label, "version_number": version.version_number},
         )
@@ -188,8 +161,8 @@ def generate_report(
             "name": ds.name,
             "original_filename": ds.original_filename,
             "file_format": ds.file_format,
-            "row_count": ds.row_count,
-            "column_count": ds.column_count,
+            "row_count": version.row_count,
+            "column_count": version.column_count,
             "default_target_column": ds.default_target_column,
             "default_sensitive_column": ds.default_sensitive_column,
             "default_task_type": ds.default_task_type,
@@ -209,7 +182,6 @@ def generate_report(
     report_id = new_id()
     storage_key = f"reports/{current_user.id}/{ds.id}/{report_id}.{ext}"
     storage = get_storage()
-    storage.put_bytes(storage_key, raw_bytes, content_type=media_type)
 
     rep = Report(
         id=report_id,
@@ -223,8 +195,16 @@ def generate_report(
         size_bytes=len(raw_bytes),
         metadata_json={"version_label": version.label},
     )
+    from app.services.plans import require
+    require(db, current_user.organization_id, "storage_mb", len(raw_bytes))
     db.add(rep)
-    db.commit()
+    try:
+        storage.put_bytes(storage_key, raw_bytes, content_type=media_type)
+        db.commit()
+    except Exception:
+        db.rollback()
+        storage.delete(storage_key)
+        raise
     db.refresh(rep)
 
     return {
@@ -247,7 +227,7 @@ def list_reports(
     ds = get_owned_dataset(dataset_id, current_user, db)
     rows = (
         db.query(Report)
-        .filter(Report.dataset_id == ds.id, Report.user_id == current_user.id)
+        .filter(Report.dataset_id == ds.id)
         .order_by(Report.created_at.desc())
         .all()
     )
@@ -272,7 +252,7 @@ def download_report(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    rep = db.query(Report).filter(Report.id == report_id, Report.user_id == current_user.id).first()
+    rep = db.query(Report).join(DatasetScope, DatasetScope.dataset_id == Report.dataset_id).filter(Report.id == report_id, DatasetScope.workspace_id == current_user.workspace_id).first()
     if not rep:
         raise HTTPException(404, "Report not found.")
     storage = get_storage()
@@ -301,63 +281,27 @@ def explain_dataset_results(
     ds = get_owned_dataset(dataset_id, current_user, db)
     version = resolve_version(db, ds, payload.version_id)
 
-    prof = _latest_analysis(db, ds.id, "profile") or _latest_analysis(db, ds.id, "quality")
+    prof = _latest_analysis(db, ds.id, version.id, "profile") or _latest_analysis(db, ds.id, version.id, "quality")
     if not prof:
         df, _ = load_dataset_df(db, ds, version.id)
         prof = profile_dataset(df)
 
-    imb = _latest_analysis(db, ds.id, "imbalance")
+    imb = _latest_analysis(db, ds.id, version.id, "imbalance")
+    if not imb and ds.default_target_column in {c["name"] for c in version.schema_json} and ds.default_task_type != "regression":
+        df, _ = load_dataset_df(db, ds, version.id)
+        imb = analyze_imbalance(df, ds.default_target_column)
     fair_row = (
         db.query(FairnessResult)
-        .filter(FairnessResult.dataset_id == ds.id)
+        .filter(FairnessResult.dataset_id == ds.id, FairnessResult.version_id == version.id)
         .order_by(FairnessResult.created_at.desc())
         .first()
     )
     fair = fair_row.result_json if fair_row else None
 
-    exps = (
-        db.query(ModelExperiment)
-        .filter(ModelExperiment.dataset_id == ds.id)
-        .order_by(ModelExperiment.created_at.desc())
-        .all()
-    )
-    best_model = None
-    base_exps = []
-    opt_exps = []
-    for e in exps:
-        if not e.metrics:
-            continue
-        item = {
-            "model_name": e.model_name,
-            "experiment_role": e.experiment_role,
-            "task_type": e.task_type,
-            "primary_metric_name": e.metrics.primary_metric_name,
-            "train_score": e.metrics.train_score,
-            "validation_score": e.metrics.validation_score,
-            "test_score": e.metrics.test_score,
-            "cv_mean": e.metrics.cv_mean,
-            "cv_std": e.metrics.cv_std,
-            "generalization_gap": e.metrics.generalization_gap,
-            "diagnosis": e.metrics.diagnosis,
-            "diagnosis_explanation": e.metrics.diagnosis_explanation,
-            "recommendations": e.metrics.recommendations_json,
-            "validation_metrics": e.metrics.validation_metrics_json,
-            "test_metrics": e.metrics.test_metrics_json,
-        }
-        if best_model is None or (item["validation_score"] or -9999) > (best_model.get("validation_score") or -9999):
-            best_model = item
-        if e.experiment_role == "baseline":
-            base_exps.append(item)
-        else:
-            opt_exps.append(item)
-
+    v0 = db.query(DatasetVersion).filter_by(dataset_id=ds.id, is_original=True).first() or version
+    base_exps, opt_exps, history, best_model = evaluation_data(db, ds, v0.id, version.id)
     comp = None
     if base_exps or opt_exps:
-        v0 = (
-            db.query(DatasetVersion)
-            .filter(DatasetVersion.dataset_id == ds.id, DatasetVersion.is_original.is_(True))
-            .first()
-        ) or version
         orig_df, _ = load_dataset_df(db, ds, v0.id)
         opt_df, _ = load_dataset_df(db, ds, version.id)
         comp = build_before_after_comparison(
@@ -366,7 +310,7 @@ def explain_dataset_results(
             ds.default_target_column,
             base_exps,
             opt_exps,
-            [],
+            history,
             {"id": v0.id, "label": v0.label},
             {"id": version.id, "label": version.label},
         )
@@ -375,8 +319,8 @@ def explain_dataset_results(
         "dataset": {
             "id": ds.id,
             "name": ds.name,
-            "row_count": ds.row_count,
-            "column_count": ds.column_count,
+            "row_count": version.row_count,
+            "column_count": version.column_count,
             "target_column": ds.default_target_column,
             "sensitive_column": ds.default_sensitive_column,
         },

@@ -3,7 +3,7 @@ import warnings
 import numpy as np
 import pandas as pd
 from sklearn.decomposition import PCA
-from sklearn.feature_selection import SelectKBest, VarianceThreshold, f_classif, f_regression
+from sklearn.feature_selection import SelectKBest, f_classif, f_regression
 from sklearn.impute import SimpleImputer
 from sklearn.model_selection import train_test_split
 from sklearn.preprocessing import MinMaxScaler, OneHotEncoder, OrdinalEncoder, RobustScaler, StandardScaler
@@ -20,8 +20,8 @@ IMBALANCE_METHODS = {
 }
 
 
-def recommend_optimization_steps(df: pd.DataFrame, target_column: str | None = None) -> list[dict[str, Any]]:
-    prof = profile_dataset(df)
+def recommend_optimization_steps(df: pd.DataFrame, target_column: str | None = None, profile=None) -> list[dict[str, Any]]:
+    prof = profile or profile_dataset(df)
     steps: list[dict[str, Any]] = []
 
     if prof["duplicate_rows"] > 0:
@@ -37,7 +37,8 @@ def recommend_optimization_steps(df: pd.DataFrame, target_column: str | None = N
 
     # Constant columns
     const_cols = prof["consistency"]["constant_columns"] + prof["empty_columns"]
-    if const_cols:
+    const_cols = [c for c in const_cols if c != target_column]
+    if const_cols and len(const_cols) < len(df.columns):
         steps.append(
             {
                 "category": "feature_processing",
@@ -91,7 +92,7 @@ def recommend_optimization_steps(df: pd.DataFrame, target_column: str | None = N
             }
         )
 
-    # Outliers
+    # Outliers are optional. Review against domain limits before clipping.
     outlier_cols = [o["column"] for o in prof["outliers"] if o["column"] != target_column and o["robust_outlier_pct"] >= 2.0]
     if outlier_cols:
         steps.append(
@@ -100,14 +101,14 @@ def recommend_optimization_steps(df: pd.DataFrame, target_column: str | None = N
                 "method": "winsorization",
                 "target_columns": outlier_cols,
                 "parameters": {"lower_quantile": 0.01, "upper_quantile": 0.99},
-                "reason": "Clips extreme tails without discarding rows.",
+                "reason": "Review extreme values first. Clipping can suppress legitimate rare events and reduce variance.",
             }
         )
 
     # Imbalance hint if target is classification & imbalanced
     if target_column and target_column in df.columns:
         y_clean = df[target_column].dropna()
-        if not pd.api.types.is_float_dtype(y_clean) or y_clean.nunique() <= 15:
+        if y_clean.nunique() <= 15:
             vc = y_clean.astype(str).value_counts()
             if len(vc) >= 2 and (vc.max() / max(vc.min(), 1)) >= 1.5:
                 has_cat = any(not pd.api.types.is_numeric_dtype(df[c]) for c in feature_cols)
@@ -118,7 +119,7 @@ def recommend_optimization_steps(df: pd.DataFrame, target_column: str | None = N
                         "method": method,
                         "target_columns": [target_column],
                         "parameters": {"applied_in_training_pipeline_only": True},
-                        "reason": f"Class imbalance ratio {round(float(vc.max() / vc.min()), 2)}:1 detected; scheduled strictly inside training pipeline.",
+                        "reason": f"Class imbalance ratio {round(float(vc.max() / vc.min()), 2)}:1 detected; select this method in ML Diagnostics to evaluate it.",
                     }
                 )
 
@@ -150,7 +151,7 @@ def _get_train_fit_indices(df: pd.DataFrame, target_column: str | None) -> pd.In
         valid = y.dropna()
         if len(valid) >= 10 and (not pd.api.types.is_numeric_dtype(valid) or valid.nunique() <= 15):
             vc = valid.astype(str).value_counts()
-            if len(vc) >= 2 and int(vc.min()) >= 2 and len(valid) == len(df):
+            if 2 <= len(vc) <= np.ceil(len(df) * 0.2) and int(vc.min()) >= 2 and len(valid) == len(df):
                 tr_idx, _ = train_test_split(df.index, test_size=0.2, random_state=42, stratify=valid.astype(str))
                 return tr_idx
     tr_idx, _ = train_test_split(df.index, test_size=0.2, random_state=42)
@@ -176,6 +177,9 @@ def execute_optimization_pipeline(
     task_type: str = "auto",
     accept_recommended: bool = False,
 ) -> dict[str, Any]:
+    from fastapi import HTTPException
+    if target_column and target_column not in df.columns:
+        raise HTTPException(422, "Select a target present in the source version.")
     working = df.copy()
     before_summary = _summarize_df(working)
 
@@ -210,6 +214,8 @@ def execute_optimization_pipeline(
                 for col in cols:
                     if working[col].isna().any():
                         ind_name = f"{col}__is_missing"
+                        if ind_name in working.columns:
+                            raise HTTPException(422, "Missing indicator name already exists. Rename the conflicting column.")
                         working[ind_name] = working[col].isna().astype(int)
                         added.append(ind_name)
                 impact = {"indicators_added": added, "count": len(added)}
@@ -218,7 +224,7 @@ def execute_optimization_pipeline(
             elif method in {"mean_imputation", "median_imputation", "mode_imputation", "constant_imputation"}:
                 num_only = method in {"mean_imputation", "median_imputation"}
                 cols = _resolve_columns(working, req_cols, target_column, numeric_only=num_only)
-                cols = [c for c in cols if working[c].isna().any() and not working[c].isna().all()]
+                cols = [c for c in cols if working[c].isna().any() and working.loc[working.index.isin(train_idx), c].notna().any()]
                 if not cols:
                     impact = {"skipped": True, "reason": "No applicable columns with usable non-null values."}
                 else:
@@ -317,11 +323,12 @@ def execute_optimization_pipeline(
                         working[c] = working[c].fillna("Missing").astype(str)
                     fit_df = working.loc[working.index.isin(train_idx), cols]
                     if method == "one_hot_encoder":
-                        max_cat = int(params.get("max_categories", 25))
+                        max_cat = max(2, min(100, int(params.get("max_categories", 25))))
                         ohe = OneHotEncoder(handle_unknown="ignore", max_categories=max_cat, sparse_output=False)
                         ohe.fit(fit_df)
+                        if len(ohe.get_feature_names_out()) * len(working) > 5_000_000:
+                            raise HTTPException(422, "Too many encoded cells. Reduce categories or use ordinal encoding.")
                         encoded = ohe.transform(working[cols])
-                        out_names = [f"{col}_{cat}".replace(" ", "_")[:64] for col, cats in zip(cols, ohe.categories_) for cat in (cats[:max_cat] if len(cats) <= max_cat else list(ohe.get_feature_names_out([col])))]
                         # Safer exact feature naming via get_feature_names_out
                         out_names = [str(n) for n in ohe.get_feature_names_out(cols)]
                         enc_df = pd.DataFrame(encoded, columns=out_names, index=working.index)
@@ -354,12 +361,11 @@ def execute_optimization_pipeline(
                             fit_num[c] = fit_num[c].fillna(fit_num[c].median())
                     usable_num = [c for c in num_cols if c not in dropped]
                     if usable_num:
-                        vt = VarianceThreshold(threshold=thr)
-                        vt.fit(fit_num[usable_num])
-                        support = vt.get_support()
-                        for c, keep in zip(usable_num, support):
-                            if not keep:
-                                dropped.append(c)
+                        # A selection of all-constant columns is a valid review request.
+                        variance = fit_num[usable_num].var(ddof=0)
+                        dropped.extend(c for c in usable_num if variance[c] <= thr)
+                if len(dropped) == len(working.columns):
+                    raise HTTPException(422, "Keep at least one column in the saved dataset.")
                 if dropped:
                     working = working.drop(columns=dropped)
                 impact = {"dropped_columns": dropped, "count": len(dropped), "fit_split": "train_only_80pct"}
@@ -426,11 +432,11 @@ def execute_optimization_pipeline(
                 impact = {
                     "configured_for_training": method,
                     "raw_rows_modified": False,
-                    "note": "Resampling/weighting is attached to the ML training pipeline and applied strictly inside training folds (never on validation/test rows or exported dataset).",
+                    "note": "This preference is recorded only. Select it in ML Diagnostics for fold-local training.",
                 }
                 pipeline_steps_desc.append(f"TrainingImbalanceHandler({method}, train_folds_only)")
                 warnings_list.append(
-                    f"Imbalance method '{method}' is stored in the modeling pipeline and executed ONLY on training folds so validation/test evaluations remain leak-free."
+                    f"Imbalance method '{method}' is a recommendation. Select it in ML Diagnostics to use it."
                 )
             else:
                 warnings_list.append(f"Unknown imbalance method '{method}' skipped.")
@@ -447,6 +453,8 @@ def execute_optimization_pipeline(
             }
         )
 
+    if working.empty or not working.columns.is_unique or len(records) != len(steps):
+        raise HTTPException(422, "Select supported transformations that leave distinct columns and at least one row.")
     after_summary = _summarize_df(working)
     return {
         "transformed_df": working,
@@ -456,7 +464,7 @@ def execute_optimization_pipeline(
         "configured_imbalance_method": configured_imbalance_method,
         "pipeline_summary": {
             "steps": pipeline_steps_desc,
-            "leakage_guard": "Supervised/fitted transformers fit strictly on an 80% training partition; imbalance resampling runs only inside training CV folds.",
+            "leakage_guard": "Export estimates use a fixed split (all rows for fewer than ten). Refit preprocessing within each fold for model evaluation.",
             "configured_imbalance_method": configured_imbalance_method,
         },
         "warnings": warnings_list,

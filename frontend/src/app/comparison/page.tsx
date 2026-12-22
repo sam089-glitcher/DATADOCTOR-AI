@@ -24,7 +24,7 @@ export default function ComparisonPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
-  const loadComparison = async () => {
+  const loadComparison = React.useCallback(async () => {
     if (!activeDataset) return;
     setLoading(true);
     setError('');
@@ -36,13 +36,9 @@ export default function ComparisonPage() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [activeDataset]);
 
-  useEffect(() => {
-    if (activeDataset?.id) {
-      loadComparison();
-    }
-  }, [activeDataset?.id, activeDataset?.active_version_id]);
+  useEffect(() => { void loadComparison(); }, [loadComparison]);
 
   const modelRows = data?.model_comparison?.metrics || [];
   const modelChartData = modelRows
@@ -248,8 +244,8 @@ export default function ComparisonPage() {
                             contentStyle={{ backgroundColor: '#111214', borderColor: '#27292E', borderRadius: '12px', color: '#FFFFFF', fontSize: '11px' }}
                           />
                           <Legend wrapperStyle={{ fontSize: '11px' }} />
-                          <Bar dataKey="Baseline" fill="#94A3B8" radius={[6, 6, 0, 0]} />
-                          <Bar dataKey="Optimized" fill="#111214" radius={[6, 6, 0, 0]} />
+                          <Bar isAnimationActive={false} dataKey="Baseline" fill="#94A3B8" radius={[6, 6, 0, 0]} />
+                          <Bar isAnimationActive={false} dataKey="Optimized" fill="#111214" radius={[6, 6, 0, 0]} />
                         </BarChart>
                       </ResponsiveContainer>
                     ) : (

@@ -1,3 +1,5 @@
+import jwt
+from app.core.config import settings
 from datetime import datetime, timedelta, timezone
 from io import BytesIO
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile, status
@@ -5,7 +7,9 @@ from fastapi.responses import StreamingResponse
 import pandas as pd
 from sqlalchemy.orm import Session
 from app.core.database import get_db
-from app.core.security import get_current_user, get_owned_dataset, sanitize_filename
+from app.api.workspaces import audit
+from app.models.tenancy import DatasetScope
+from app.core.security import workspace_datasets, get_current_user, get_owned_dataset, sanitize_filename
 from app.core.storage import get_storage
 from app.models.entities import Dataset, DatasetVersion, User, new_id
 from app.schemas.dataset import (
@@ -14,6 +18,7 @@ from app.schemas.dataset import (
     DatasetPreviewOut,
     DatasetVersionOut,
 )
+from app.services.exports import spreadsheet
 from app.services.job_runner import load_dataset_df
 from app.services.loader import infer_schema, preview_dataframe, read_and_validate_upload
 from app.services.profiling import profile_dataset
@@ -80,10 +85,13 @@ async def upload_dataset(
     if sensitive_column and sensitive_column not in df.columns:
         raise HTTPException(422, f"Sensitive column '{sensitive_column}' was not found in dataset.")
 
-    # Duplicate content detection scoped per user
+    from app.services.plans import require
+    require(db, current_user.organization_id, "storage_mb", len(content))
+
+    # Duplicate content detection scoped to the selected workspace
     existing_dup = (
-        db.query(Dataset)
-        .filter(Dataset.user_id == current_user.id, Dataset.file_hash == file_hash)
+        workspace_datasets(db, current_user)
+        .filter(Dataset.file_hash == file_hash)
         .order_by(Dataset.created_at.asc())
         .first()
     )
@@ -92,7 +100,6 @@ async def upload_dataset(
     safe_name = sanitize_filename(orig_name)
     raw_key = f"raw/{current_user.id}/{dataset_id}/{safe_name}"
     storage = get_storage()
-    storage.put_bytes(raw_key, content, content_type=file.content_type or "application/octet-stream")
 
     schema = infer_schema(df)
     initial_prof = profile_dataset(df)
@@ -122,6 +129,8 @@ async def upload_dataset(
     db.add(ds)
     db.flush()
 
+    db.add(DatasetScope(dataset_id=ds.id, workspace_id=current_user.workspace_id))
+    audit(db, current_user, "Dataset uploaded", ds.id)
     v0 = DatasetVersion(
         dataset_id=ds.id,
         version_number=0,
@@ -153,7 +162,13 @@ async def upload_dataset(
             result_json=initial_prof,
         )
     )
-    db.commit()
+    try:
+        storage.put_bytes(raw_key, content, content_type=file.content_type or "application/octet-stream")
+        db.commit()
+    except Exception:
+        db.rollback()
+        storage.delete(raw_key)
+        raise
     db.refresh(ds)
     return _dataset_out(ds)
 
@@ -164,8 +179,7 @@ def list_datasets(
     db: Session = Depends(get_db),
 ):
     items = (
-        db.query(Dataset)
-        .filter(Dataset.user_id == current_user.id)
+        workspace_datasets(db, current_user)
         .order_by(Dataset.created_at.desc())
         .all()
     )
@@ -237,6 +251,33 @@ def preview_dataset(
     )
 
 
+@router.get("/{dataset_id}/download-link")
+def download_link(dataset_id: str, version_id: str | None = None, current_user=Depends(get_current_user),
+                  db: Session = Depends(get_db)):
+    """The link is a short-lived shortcut. Redemption still requires workspace access."""
+    from app.services.job_runner import resolve_version
+    ds = get_owned_dataset(dataset_id, current_user, db)
+    version = resolve_version(db, ds, version_id)
+    expires = datetime.now(timezone.utc) + timedelta(minutes=5)
+    token = jwt.encode({"aud": "private-export", "exp": expires, "sub": current_user.id,
+                        "workspace": current_user.workspace_id, "dataset": ds.id, "version": version.id},
+                       settings.secret_key, algorithm=settings.jwt_algorithm)
+    return {"path": f"/api/v1/datasets/{dataset_id}/exports/{token}", "expires_at": expires}
+
+
+@router.get("/{dataset_id}/exports/{ticket}")
+def redeem(dataset_id: str, ticket: str, current_user=Depends(get_current_user), db: Session = Depends(get_db)):
+    try:
+        claims = jwt.decode(ticket, settings.secret_key, audience="private-export",
+                            algorithms=[settings.jwt_algorithm], options={"require": ["exp", "version"]})
+    except jwt.InvalidTokenError:
+        raise HTTPException(403, "Invalid or expired export.") from None
+    if (claims.get("sub"), claims.get("workspace"), claims.get("dataset")) != (
+            current_user.id, current_user.workspace_id, dataset_id):
+        raise HTTPException(403, "Invalid or expired export.")
+    return download_dataset(dataset_id, claims["version"], "csv", current_user, db)
+
+
 @router.get("/{dataset_id}/download")
 def download_dataset(
     dataset_id: str,
@@ -251,12 +292,12 @@ def download_dataset(
     suffix_label = "original" if version.is_original else f"v{version.version_number}"
 
     if export_format == "csv":
-        data = df.to_csv(index=False).encode("utf-8")
+        data = spreadsheet(df).to_csv(index=False).encode("utf-8")
         media = "text/csv"
         filename = f"{stem}_{suffix_label}.csv"
     elif export_format == "xlsx":
         buf = BytesIO()
-        df.to_excel(buf, index=False, engine="openpyxl")
+        spreadsheet(df).to_excel(buf, index=False, engine="openpyxl")
         data = buf.getvalue()
         media = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
         filename = f"{stem}_{suffix_label}.xlsx"
@@ -280,9 +321,13 @@ def delete_dataset(
 ):
     ds = get_owned_dataset(dataset_id, current_user, db)
     storage = get_storage()
-    storage.delete_prefix(f"raw/{current_user.id}/{ds.id}")
-    storage.delete_prefix(f"versions/{current_user.id}/{ds.id}")
-    storage.delete_prefix(f"reports/{current_user.id}/{ds.id}")
+    audit(db, current_user, "Dataset deleted", ds.id)
+    for version in ds.versions:
+        storage.delete(version.storage_key)
+        if not version.is_original:
+            storage.delete(version.storage_key + ".meta.json")
+    for report in ds.reports:
+        storage.delete(report.storage_key)
     db.delete(ds)
     db.commit()
     return {"deleted": True, "dataset_id": dataset_id}

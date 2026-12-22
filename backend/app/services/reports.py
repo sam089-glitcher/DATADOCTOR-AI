@@ -1,6 +1,8 @@
 from datetime import datetime, timezone
 from io import BytesIO
 import json
+from xml.sax.saxutils import escape
+from app.services.exports import spreadsheet
 from typing import Any
 import pandas as pd
 from reportlab.lib import colors
@@ -19,7 +21,7 @@ REPORT_METHODS_AND_LIMITATIONS = {
         ["Health Score is a transparent weighted index (0-100), not a domain suitability guarantee."],
     ),
     "imbalance": (
-        ["Target class frequency & majority/minority ratio", "Rare class detection (<5% or <10 rows)", "Leakage-free stratified CV resampling comparison"],
+        ["Target class frequency & majority/minority ratio", "Rare class detection (<5% or <10 rows)", "Resampling within stratified training folds"],
         ["Resampling techniques evaluate validation impact inside training folds only and depend on sufficient minority samples."],
     ),
     "fairness": (
@@ -86,7 +88,7 @@ def _flatten_to_rows(obj: Any, prefix: str = "") -> list[dict[str, str]]:
             else:
                 rows.append({"section": key, "value": json.dumps(v, default=str) if isinstance(v, (dict, list)) else str(v)})
     elif isinstance(obj, list):
-        for i, item in enumerate(obj[:60]):
+        for i, item in enumerate(obj):
             key = f"{prefix}[{i}]"
             if isinstance(item, dict):
                 rows.extend(_flatten_to_rows(item, key))
@@ -105,7 +107,7 @@ def render_report_bytes(payload: dict[str, Any], report_format: str) -> tuple[by
     if fmt == "csv":
         flat = _flatten_to_rows(payload)
         df = pd.DataFrame(flat)
-        return df.to_csv(index=False).encode("utf-8"), "text/csv", "csv"
+        return spreadsheet(df).to_csv(index=False).encode("utf-8"), "text/csv", "csv"
 
     if fmt == "xlsx":
         buf = BytesIO()
@@ -116,17 +118,17 @@ def render_report_bytes(payload: dict[str, Any], report_format: str) -> tuple[by
                 "generated_at": payload["generated_at"],
                 **payload["dataset"],
             }))
-            meta_df.to_excel(writer, sheet_name="Overview", index=False)
+            spreadsheet(meta_df).to_excel(writer, sheet_name="Overview", index=False)
 
             results_df = pd.DataFrame(_flatten_to_rows(payload["results"]))
-            results_df.to_excel(writer, sheet_name="Results", index=False)
+            spreadsheet(results_df).to_excel(writer, sheet_name="Results", index=False)
 
             notes_df = pd.DataFrame(
                 [{"kind": "Method", "detail": m} for m in payload["methods_used"]]
                 + [{"kind": "Recommendation", "detail": r} for r in payload["recommendations"]]
                 + [{"kind": "Limitation", "detail": l} for l in payload["limitations"]]
             )
-            notes_df.to_excel(writer, sheet_name="Guidance", index=False)
+            spreadsheet(notes_df).to_excel(writer, sheet_name="Guidance", index=False)
         return buf.getvalue(), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "xlsx"
 
     if fmt == "pdf":
@@ -138,7 +140,7 @@ def render_report_bytes(payload: dict[str, Any], report_format: str) -> tuple[by
         body_style = ParagraphStyle("DDBody", parent=styles["Normal"], fontSize=9, leading=13, textColor=colors.HexColor("#1E293B"))
 
         elements: list[Any] = [
-            Paragraph(payload["report_title"], title_style),
+            Paragraph(escape(payload["report_title"]), title_style),
             Paragraph(f"Generated: {payload['generated_at']} | Report Type: {payload['report_type'].upper()}", body_style),
             Spacer(1, 10),
             Paragraph("1. Dataset & Configuration", h2_style),
@@ -174,7 +176,7 @@ def render_report_bytes(payload: dict[str, Any], report_format: str) -> tuple[by
         flat_rows = _flatten_to_rows(payload["results"])[:45]
         if flat_rows:
             res_table_data = [["Metric / Section", "Value"]] + [
-                [Paragraph(str(r["section"])[:65], body_style), Paragraph(str(r["value"])[:180], body_style)] for r in flat_rows
+                [Paragraph(escape(str(r["section"])[:65]), body_style), Paragraph(escape(str(r["value"])[:180]), body_style)] for r in flat_rows
             ]
             res_table = Table(res_table_data, colWidths=[190, 330])
             res_table.setStyle(
@@ -193,7 +195,7 @@ def render_report_bytes(payload: dict[str, Any], report_format: str) -> tuple[by
 
         elements.append(Paragraph("3. Recommendations", h2_style))
         for rec in payload.get("recommendations", []):
-            elements.append(Paragraph(f"• {rec}", body_style))
+            elements.append(Paragraph(escape(f"• {rec}"), body_style))
 
         elements.append(Paragraph("4. Methodological Limitations", h2_style))
         for lim in payload.get("limitations", []):

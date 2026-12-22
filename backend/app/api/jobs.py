@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session
 from app.core.database import SessionLocal, get_db
 from app.core.security import get_current_user
 from app.models.entities import AnalysisJob, User
+from app.models.tenancy import DatasetScope, Membership, LoginSession
 from app.schemas.analysis import JobOut, JobStatusOut
 
 router = APIRouter(prefix="/jobs", tags=["jobs"])
@@ -17,8 +18,8 @@ def list_jobs(
     db: Session = Depends(get_db),
 ):
     rows = (
-        db.query(AnalysisJob)
-        .filter(AnalysisJob.user_id == current_user.id)
+        db.query(AnalysisJob).join(DatasetScope, DatasetScope.dataset_id == AnalysisJob.dataset_id)
+        .filter(DatasetScope.workspace_id == current_user.workspace_id)
         .order_by(AnalysisJob.created_at.desc())
         .limit(50)
         .all()
@@ -32,7 +33,7 @@ def get_job(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    job = db.query(AnalysisJob).filter(AnalysisJob.id == job_id, AnalysisJob.user_id == current_user.id).first()
+    job = db.query(AnalysisJob).join(DatasetScope, DatasetScope.dataset_id == AnalysisJob.dataset_id).filter(AnalysisJob.id == job_id, DatasetScope.workspace_id == current_user.workspace_id).first()
     if not job:
         raise HTTPException(404, "Job not found.")
     return job
@@ -44,7 +45,7 @@ def get_job_status(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    job = db.query(AnalysisJob).filter(AnalysisJob.id == job_id, AnalysisJob.user_id == current_user.id).first()
+    job = db.query(AnalysisJob).join(DatasetScope, DatasetScope.dataset_id == AnalysisJob.dataset_id).filter(AnalysisJob.id == job_id, DatasetScope.workspace_id == current_user.workspace_id).first()
     if not job:
         raise HTTPException(404, "Job not found.")
     return JobStatusOut(
@@ -64,7 +65,7 @@ async def stream_job_events(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    job = db.query(AnalysisJob).filter(AnalysisJob.id == job_id, AnalysisJob.user_id == current_user.id).first()
+    job = db.query(AnalysisJob).join(DatasetScope, DatasetScope.dataset_id == AnalysisJob.dataset_id).filter(AnalysisJob.id == job_id, DatasetScope.workspace_id == current_user.workspace_id).first()
     if not job:
         raise HTTPException(404, "Job not found.")
 
@@ -72,7 +73,9 @@ async def stream_job_events(
         for _ in range(180):
             s = SessionLocal()
             try:
-                cur = s.query(AnalysisJob).filter(AnalysisJob.id == job_id, AnalysisJob.user_id == current_user.id).first()
+                if not s.get(Membership, (current_user.id, current_user.workspace_id)) or not s.get(LoginSession, current_user.session_id):
+                    break
+                cur = s.query(AnalysisJob).join(DatasetScope, DatasetScope.dataset_id == AnalysisJob.dataset_id).filter(AnalysisJob.id == job_id, DatasetScope.workspace_id == current_user.workspace_id).first()
                 if not cur:
                     break
                 payload = {

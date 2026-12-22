@@ -9,7 +9,7 @@ test('complete DataDoctor AI end-to-end user workflow', async ({ page }) => {
   // 1. Landing page
   await page.goto('/');
   await expect(page.getByText(/DataDoctor/i).first()).toBeVisible();
-  await page.getByRole('button', { name: /Create Free Workspace|Get Started/i }).first().click();
+  await page.getByRole('link', { name: /Create Free Workspace|Get Started/i }).first().click();
 
   // 2. Register user
   await expect(page).toHaveURL(/\/auth/);
@@ -40,6 +40,13 @@ test('complete DataDoctor AI end-to-end user workflow', async ({ page }) => {
   await page.goto('/health-report');
   await expect(page.getByText('Transparent Health Score Formula')).toBeVisible();
 
+  await page.getByRole('combobox',{name:'Purpose',exact:true}).selectOption('classification');
+  await page.getByRole('button',{name:'Assess readiness'}).click();
+  await expect(page.getByText(/Class support/)).toBeVisible();
+  await page.getByRole('button',{name:'Dark theme'}).click();
+  await expect(page.getByRole('button',{name:'Dark theme'})).toHaveAttribute('aria-pressed','true');
+  await page.getByRole('button',{name:'Dark theme'}).click();
+
   // 7. Class Imbalance
   await page.goto('/imbalance');
   await page.getByRole('button', { name: /Run Imbalance Analysis/i }).click();
@@ -60,10 +67,17 @@ test('complete DataDoctor AI end-to-end user workflow', async ({ page }) => {
   // 10. Optimization Studio
   await page.goto('/optimization');
   await page.getByRole('button', { name: /Load Recommended/i }).click();
+  await expect(page.getByText(/Smart Prescriptions ·/)).toBeVisible();
   await page.getByRole('button', { name: /Preview Impact/i }).click();
   await expect(page.getByText(/Dry-Run Optimization Preview/i)).toBeVisible();
   await page.getByRole('button', { name: /Apply Optimization & Save Version/i }).click();
   await expect(page.getByText(/Original dataset remains preserved/i)).toBeVisible();
+
+  await page.getByRole('link',{name:'Executive report'}).click();
+  await page.getByRole('combobox',{name:'Calculation',exact:true}).selectOption('count');
+  await page.getByLabel('Threshold').fill('1');
+  await page.getByRole('button',{name:'Measure metric'}).click();
+  await expect(page.getByText(/Goal met/)).toBeVisible();
 
   // 11. Reports & AI Assistant & Comparison
   await page.goto('/comparison');
@@ -75,4 +89,9 @@ test('complete DataDoctor AI end-to-end user workflow', async ({ page }) => {
   await page.goto('/reports');
   await page.getByRole('button', { name: /Generate Report/i }).click();
   await expect(page.getByText(/Generated "DataDoctor AI/i)).toBeVisible();
+
+  await page.goto('/optimization');
+  page.once('dialog', dialog => dialog.accept());
+  await page.getByRole('button', { name: 'Rollback' }).first().click();
+  await expect(page.getByText('Rolled back active version', { exact: false })).toBeVisible();
 });

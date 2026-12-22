@@ -6,7 +6,7 @@ import { AlertCircle, CheckCircle2, Info, AlertTriangle, Database, UploadCloud }
 import Link from 'next/link';
 import { cn } from '@/lib/utils';
 
-const buttonVariants = cva(
+export const buttonVariants = cva(
   'inline-flex items-center justify-center gap-2 rounded-full font-semibold transition-all duration-150 focus:outline-none focus:ring-2 focus:ring-limeAccent/60 disabled:cursor-not-allowed disabled:opacity-50',
   {
     variants: {
@@ -43,7 +43,7 @@ export function Button({ className, variant, size, ...props }: ButtonProps) {
 export function Card({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
   return (
     <div
-      className={cn('rounded-3xl border border-[#E3E5DF] bg-white shadow-card', className)}
+      className={cn('min-w-0 rounded-xl border border-[#DBDFD7] bg-white shadow-sm', className)}
       {...props}
     />
   );
@@ -71,7 +71,7 @@ const badgeVariants = cva(
     variants: {
       variant: {
         default: 'bg-subtle text-[#3B4049] border border-[#DFE2DA]',
-        primary: 'bg-[#9FE81A]/30 text-obsidian border border-[#84CC16]/50 font-bold',
+        primary: 'bg-[#DDF8A9] text-[#172008] border border-[#84CC16]/50 font-bold',
         obsidian: 'bg-obsidian text-limeAccent border border-obsidian',
         success: 'bg-emerald-50 text-emerald-800 border border-emerald-200',
         warning: 'bg-amber-50 text-amber-800 border border-amber-200',
@@ -150,7 +150,8 @@ export function Alert({
   const Icon =
     tone === 'success' ? CheckCircle2 : tone === 'warning' ? AlertTriangle : tone === 'danger' ? AlertCircle : Info;
   return (
-    <div className={cn('flex gap-3 rounded-2xl border px-4 py-3 text-xs leading-relaxed', styles[tone], className)}>
+    <div role={tone === 'danger' ? 'alert' : tone === 'success' ? 'status' : undefined}
+      className={cn('flex gap-3 rounded-2xl border px-4 py-3 text-xs leading-relaxed', styles[tone], className)}>
       <Icon className={cn('mt-0.5 h-4 w-4 shrink-0', iconColors[tone])} />
       <div className="min-w-0 flex-1">
         {title && <div className="mb-0.5 font-bold">{title}</div>}

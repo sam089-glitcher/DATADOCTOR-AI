@@ -13,9 +13,18 @@ from app.schemas.analysis import (
 from app.services.fairness import analyze_fairness
 from app.services.imbalance import analyze_imbalance
 from app.services.job_runner import load_dataset_df, resolve_version
+from app.services.readiness import Purpose, assess
 from app.services.profiling import profile_dataset
 
 router = APIRouter(prefix="/datasets", tags=["analysis"])
+
+
+@router.get("/{dataset_id}/readiness")
+def readiness(dataset_id: str, purpose: Purpose, target: str | None = None, timestamp: str | None = None,
+              version_id: str | None = None, user=Depends(get_current_user), db: Session = Depends(get_db)):
+    ds = get_owned_dataset(dataset_id, user, db)
+    df, version = load_dataset_df(db, ds, version_id)
+    return {"version_id": version.id, **assess(df, purpose, target, timestamp)}
 
 
 @router.post("/{dataset_id}/profile")
@@ -44,7 +53,8 @@ def run_profile(
 
     df, version = load_dataset_df(db, ds, version.id)
     prof = profile_dataset(df)
-    ds.health_score = prof["quality_score"]
+    if ds.active_version_id == version.id:
+        ds.health_score = prof["quality_score"]
     res = AnalysisResult(
         dataset_id=ds.id,
         version_id=version.id,
@@ -81,16 +91,6 @@ def get_profile(
 
     df, version = load_dataset_df(db, ds, version.id)
     prof = profile_dataset(df)
-    ds.health_score = prof["quality_score"]
-    res = AnalysisResult(
-        dataset_id=ds.id,
-        version_id=version.id,
-        analysis_type="profile",
-        config_json={"auto_generated": True},
-        result_json=prof,
-    )
-    db.add(res)
-    db.commit()
     return {"dataset_id": ds.id, "version_id": version.id, "version_label": version.label, "profile": prof}
 
 
@@ -104,7 +104,8 @@ def quality_analysis(
     ds = get_owned_dataset(dataset_id, current_user, db)
     df, version = load_dataset_df(db, ds, payload.version_id)
     prof = profile_dataset(df)
-    ds.health_score = prof["quality_score"]
+    if ds.active_version_id == version.id:
+        ds.health_score = prof["quality_score"]
     res = AnalysisResult(
         dataset_id=ds.id,
         version_id=version.id,
@@ -163,7 +164,7 @@ def get_latest_imbalance(
     ds = get_owned_dataset(dataset_id, current_user, db)
     latest = (
         db.query(AnalysisResult)
-        .filter(AnalysisResult.dataset_id == ds.id, AnalysisResult.analysis_type == "imbalance")
+        .filter(AnalysisResult.dataset_id == ds.id, AnalysisResult.version_id == ds.active_version_id, AnalysisResult.analysis_type == "imbalance")
         .order_by(AnalysisResult.created_at.desc())
         .first()
     )
@@ -184,6 +185,8 @@ def fairness_analysis(
     if payload.target_column and payload.target_column not in df.columns:
         raise HTTPException(422, f"Target column '{payload.target_column}' does not exist.")
 
+    if payload.experiment_id is not None:
+        raise HTTPException(422, "This audit fits a separate holdout model. Omit experiment_id.")
     result = analyze_fairness(
         df,
         target=payload.target_column,
@@ -217,7 +220,7 @@ def get_latest_fairness(
     ds = get_owned_dataset(dataset_id, current_user, db)
     latest = (
         db.query(FairnessResult)
-        .filter(FairnessResult.dataset_id == ds.id)
+        .filter(FairnessResult.dataset_id == ds.id, FairnessResult.version_id == ds.active_version_id)
         .order_by(FairnessResult.created_at.desc())
         .first()
     )

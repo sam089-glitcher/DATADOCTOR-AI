@@ -1,4 +1,4 @@
-from collections import Counter
+from app.services.partitions import Partitions, partition_key
 from typing import Any, Callable
 import warnings
 from imblearn.over_sampling import ADASYN, RandomOverSampler, SMOTE, SMOTENC
@@ -30,12 +30,9 @@ from sklearn.metrics import (
     roc_auc_score,
 )
 from sklearn.model_selection import (
-    KFold,
     RandomizedSearchCV,
-    StratifiedKFold,
     cross_validate,
     learning_curve,
-    train_test_split,
 )
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import LabelEncoder, OneHotEncoder, OrdinalEncoder, StandardScaler
@@ -199,6 +196,9 @@ def _build_pipeline(
 ):
     numeric_cols = X.select_dtypes(include=np.number).columns.tolist()
     categorical_cols = [c for c in X.columns if c not in numeric_cols]
+    width = len(numeric_cols) + sum(min(60, X[col].nunique() + 1) for col in categorical_cols)
+    if width * len(X) > 5_000_000:
+        raise ValueError("Encoded feature matrix exceeds training budget.")
     estimator = _build_estimator(model_key, task_type, imbalance_method, hyperparams, random_state)
 
     steps: list[tuple[str, Any]] = []
@@ -427,7 +427,7 @@ def _diagnose_bias_variance(
         diagnosis = "high_variance"
         explanation = (
             f"Training performance ({train_score:.3f}) substantially exceeds validation ({val_score:.3f}) with generalization gap {gap:.3f} "
-            f"and CV std {cv_std:.3f}, indicating overfitting to training noise."
+            f"and CV std {cv_std:.3f}, suggesting possible overfitting. Check the split and repeat the evaluation."
         )
         recs = [
             "Increase regularization (lower max_depth, increase min_samples_leaf, adjust Ridge/Lasso alpha or C).",
@@ -463,11 +463,15 @@ def run_model_training_suite(
     val_size: float = 0.2,
     random_state: int = 42,
     progress_cb: Callable[[int, str], None] | None = None,
+    split_strategy: str = "random",
+    split_column: str | None = None,
 ) -> dict[str, Any]:
     if target_column not in df.columns:
         raise ValueError(f"Target column '{target_column}' does not exist in dataset.")
 
-    data = df.dropna(subset=[target_column]).copy()
+    if len(df) > 100000 or df.size > 2_000_000:
+        raise ValueError("Dataset exceeds model training budget.")
+    data = df.dropna(subset=[target_column]).reset_index(drop=True)
     if len(data) < 30:
         raise ValueError(f"At least 30 non-null target rows are required for reliable train/val/test model training (found {len(data)}).")
 
@@ -493,7 +497,6 @@ def run_model_training_suite(
         le = LabelEncoder()
         y_all = le.fit_transform(y_str)
         class_labels = [str(c) for c in le.classes_]
-        stratify_arg = y_all
         primary_metric_name = "f1_macro"
     else:
         y_num = pd.to_numeric(data[target_column], errors="coerce")
@@ -502,26 +505,20 @@ def run_model_training_suite(
         y_all = y_num.loc[valid_mask].to_numpy(dtype=float)
         if len(y_all) < 30:
             raise ValueError("Insufficient numeric target rows for regression.")
-        stratify_arg = None
         primary_metric_name = "r2"
 
-    # Train / Validation / Test split (test held completely untouched)
-    X_dev, X_test, y_dev, y_test = train_test_split(
-        X_all,
-        y_all,
-        test_size=test_size,
-        random_state=random_state,
-        stratify=stratify_arg,
-    )
-    rel_val_size = min(0.4, max(0.1, val_size / (1.0 - test_size)))
-    dev_stratify = y_dev if resolved_task == "classification" and min(Counter(y_dev).values()) >= 2 else None
-    X_train, X_val, y_train, y_val = train_test_split(
-        X_dev,
-        y_dev,
-        test_size=rel_val_size,
-        random_state=random_state,
-        stratify=dev_stratify,
-    )
+    key = partition_key(X_all, split_strategy, split_column)
+    if X_all.shape[1] == 0:
+        raise ValueError("At least one independent predictor is required.")
+    cv = Partitions(split_strategy, key, resolved_task == "classification", cv_folds, random_state)
+    dev, test = cv.holdout(X_all, y_all, test_size)
+    X_dev, X_test, y_dev, y_test = X_all.iloc[dev], X_all.iloc[test], y_all[dev], y_all[test]
+    train, val = cv.holdout(X_dev, y_dev, val_size / (1.0 - test_size))
+    X_train, X_val, y_train, y_val = X_dev.iloc[train], X_dev.iloc[val], y_dev[train], y_dev[val]
+    if cv.classification and set(y_train) != set(y_all):
+        raise ValueError("Training partition does not contain every class.")
+    if min(len(train), len(val), len(test)) < 2:
+        raise ValueError("Provide larger partitions to measure holdout performance.")
 
     if resolved_task == "classification":
         default_models = ["logistic_regression", "decision_tree", "random_forest", "gradient_boosting"]
@@ -538,19 +535,20 @@ def run_model_training_suite(
         ]
 
     requested_models = models if models else default_models
-    if resolved_task == "classification":
-        effective_folds = min(cv_folds, int(min(Counter(y_dev).values())))
-        cv = StratifiedKFold(n_splits=max(2, effective_folds), shuffle=True, random_state=random_state)
-    else:
-        effective_folds = min(cv_folds, max(2, len(X_dev) // 10))
-        cv = KFold(n_splits=max(2, effective_folds), shuffle=True, random_state=random_state)
+    effective_folds = cv.get_n_splits(X_dev, y_dev)
 
     split_info = {
         "total_rows": int(len(X_all)),
         "train_rows": int(len(X_train)),
         "validation_rows": int(len(X_val)),
         "test_rows": int(len(X_test)),
-        "stratified": resolved_task == "classification",
+        "stratified": cv.classification and split_strategy == "random",
+        "strategy": split_strategy,
+        "test_fraction": test_size,
+        "validation_fraction": val_size,
+        "split_column": split_column if key is not None else None,
+        "tuning_requested": hyperparameter_tuning,
+        "learning_curve_scope": "base pipeline",
         "cv_folds": int(effective_folds),
         "feature_count": int(X_all.shape[1]),
         "class_labels": class_labels,
@@ -578,6 +576,7 @@ def run_model_training_suite(
             with warnings.catch_warnings():
                 warnings.simplefilter("ignore")
 
+                evaluator = pipe
                 if hyperparameter_tuning:
                     dists = _param_distributions(model_key)
                     if dists:
@@ -591,6 +590,7 @@ def run_model_training_suite(
                             n_jobs=1,
                             error_score="raise",
                         )
+                        evaluator = search
                         search.fit(X_train, y_train)
                         fitted_for_splits = search.best_estimator_
                         tuned_params.update({k.replace("model__", ""): v for k, v in search.best_params_.items()})
@@ -601,7 +601,7 @@ def run_model_training_suite(
 
                 # Cross-validation across dev pool (strictly excludes held-out test set)
                 cv_res = cross_validate(
-                    clone(fitted_for_splits),
+                    clone(evaluator),
                     X_dev,
                     y_dev,
                     cv=cv,
@@ -610,14 +610,14 @@ def run_model_training_suite(
                     n_jobs=1,
                 )
                 cv_scores = cv_res["test_score"]
-                cv_mean_raw = np.nanmean(cv_scores) if np.any(np.isfinite(cv_scores)) else 0.0
-                cv_std_raw = np.nanstd(cv_scores) if np.any(np.isfinite(cv_scores)) else 0.0
-                cv_mean = float(cv_mean_raw) if np.isfinite(cv_mean_raw) else 0.0
-                cv_std = float(cv_std_raw) if np.isfinite(cv_std_raw) else 0.0
+                if not np.isfinite(cv_scores).all():
+                    raise ValueError("Some validation folds could not be evaluated.")
+                cv_mean = float(np.mean(cv_scores))
+                cv_std = float(np.std(cv_scores))
 
                 # Learning curve on dev pool
                 train_sizes_abs, lc_train, lc_val = learning_curve(
-                    clone(fitted_for_splits),
+                    clone(pipe),
                     X_dev,
                     y_dev,
                     cv=cv,
@@ -701,7 +701,7 @@ def run_model_training_suite(
                     "status": "failed",
                     "model_name": model_key,
                     "task_type": resolved_task,
-                    "error": f"{type(exc).__name__}: {str(exc)[:240]}",
+                    "error": "Training failed. Review class counts, model parameters and fold sizes.",
                 }
             )
 

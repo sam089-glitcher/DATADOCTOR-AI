@@ -1,0 +1,24 @@
+# New installations only. Never point a different object server at an existing MinIO volume.
+services:
+  minio:
+    image: chrislusf/seaweedfs:3.85@sha256:49312939c00c01e5ee6afbd7d728b18027821d3764c35a797a72acd4fdf3296a
+    ports: !reset []
+    volumes: !override
+      - weeddata:/data
+    tmpfs: ["/run/keys:mode=0700"]
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - |
+        case "$$MINIO_ROOT_PASSWORD" in ""|*[!A-Za-z0-9_-]*|replace-*) exit 1;; esac
+        case "$$MINIO_ROOT_USER" in ""|*[!A-Za-z0-9_-]*) exit 1;; esac
+        test "$${#MINIO_ROOT_PASSWORD}" -ge 24
+        umask 077
+        printf '{"identities":[{"name":"datadoctor","credentials":[{"accessKey":"%s","secretKey":"%s"}],"actions":["Admin","Read","Write","List","Tagging"]}]}' "$$MINIO_ROOT_USER" "$$MINIO_ROOT_PASSWORD" > /run/keys/identity.json
+        exec weed server -ip=minio -ip.bind=0.0.0.0 -dir=/data -master.volumeSizeLimitMB=256 -volume.max=32 -s3 -s3.port=9000 -s3.config=/run/keys/identity.json
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:9333/cluster/status"]
+      interval: 5s
+      timeout: 3s
+      retries: 15
+volumes:
+  weeddata:

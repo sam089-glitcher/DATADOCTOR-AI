@@ -30,7 +30,7 @@ import {
   StatCard,
 } from '@/components/ui/primitives';
 import { useWorkspace } from '@/context/workspace-context';
-import { api } from '@/lib/api';
+import { api, apiFetch } from '@/lib/api';
 
 const CLF_MODELS = [
   { id: 'logistic_regression', label: 'Logistic Regression' },
@@ -56,6 +56,8 @@ export default function DiagnosticsPage() {
   const [imbalanceMethod, setImbalanceMethod] = useState('none');
   const [tuneHyperparams, setTuneHyperparams] = useState(false);
   const [role, setRole] = useState<'baseline' | 'optimized'>('baseline');
+  const [strategy, setStrategy] = useState('random');
+  const [splitColumn, setSplitColumn] = useState('');
   const [cvFolds, setCvFolds] = useState(5);
   const [selectedModels, setSelectedModels] = useState<string[]>([]);
 
@@ -75,38 +77,44 @@ export default function DiagnosticsPage() {
         setActiveExpId('');
       }
     } catch {
+      setError("Could not load saved diagnostics. Refresh the page to retry.");
       setExperiments([]);
     }
   };
 
   useEffect(() => {
     if (activeDataset) {
+      setSplitColumn('');
+      setStrategy('random');
       setTarget(activeDataset.default_target_column || '');
       setTaskType((activeDataset.default_task_type as any) || 'auto');
       loadDiagnostics(activeDataset.id);
     }
-  }, [activeDataset?.id]);
+  }, [activeDataset]);
 
   useEffect(() => {
     if (!jobState || !['pending', 'running'].includes(jobState.status)) return;
-    const timer = setInterval(async () => {
+    let cancelled = false;
+    const timer = setTimeout(async () => {
       try {
         const st = await api.getJobStatus(jobState.job_id || jobState.id);
+        if (cancelled) return;
         setJobState((prev: any) => ({ ...prev, ...st }));
         if (st.status === 'completed' && activeDataset) {
-          clearInterval(timer);
+          clearTimeout(timer);
           await loadDiagnostics(activeDataset.id);
           await refreshDatasets(activeDataset.id);
         } else if (st.status === 'failed') {
-          clearInterval(timer);
+          clearTimeout(timer);
           setError(st.error_message || 'Background model training failed.');
         }
       } catch {
-        clearInterval(timer);
+        setError("Could not refresh training status. Reload to check saved experiments.");
+        clearTimeout(timer);
       }
     }, 800);
-    return () => clearInterval(timer);
-  }, [jobState?.job_id, jobState?.id, jobState?.status, activeDataset?.id]);
+    return () => { cancelled = true; clearTimeout(timer); };
+  }, [jobState, activeDataset, refreshDatasets]);
 
   const startTraining = async () => {
     if (!activeDataset || !target) return;
@@ -121,6 +129,8 @@ export default function DiagnosticsPage() {
         hyperparameter_tuning: tuneHyperparams,
         experiment_role: role,
         cv_folds: cvFolds,
+        split_strategy: strategy,
+        split_column: strategy === 'random' ? null : splitColumn,
         run_async: true,
       };
       const res =
@@ -153,11 +163,14 @@ export default function DiagnosticsPage() {
         <NoDatasetSelected />
       ) : (
         <div className="space-y-6">
+          {activeDataset.versions?.some((v: any) => v.id === activeDataset.active_version_id && !v.is_original) && (
+            <Alert tone="warning">This version may include transformations fitted before cross-validation. Treat these scores as exploratory. Use the original version for independent evaluation.</Alert>
+          )}
           <Card className="p-5">
             <div className="grid gap-4 md:grid-cols-5">
               <div>
                 <Label htmlFor="diag-target">Target Column</Label>
-                <Select id="diag-target" value={target} onChange={(e) => setTarget(e.target.value)}>
+                <Select id="diag-target" value={target} onChange={(e) => { setTarget(e.target.value); if (e.target.value === splitColumn) setSplitColumn(""); }}>
                   <option value="">Select target...</option>
                   {columns.map((c: string) => (
                     <option key={c} value={c}>
@@ -209,6 +222,28 @@ export default function DiagnosticsPage() {
               </div>
             </div>
 
+            <div className="mt-4 grid items-end gap-4 sm:grid-cols-3">
+              <div>
+                <Label htmlFor="diag-strategy">Evaluation split</Label>
+                <Select id="diag-strategy" value={strategy} onChange={e => { setStrategy(e.target.value); setSplitColumn(''); }}>
+                  <option value="random">Random rows</option>
+                  <option value="time">Chronological</option>
+                  <option value="group">Separate groups</option>
+                </Select>
+              </div>
+              {strategy !== 'random' && <>
+                <div>
+                  <Label htmlFor="diag-key">{strategy === 'time' ? 'Timestamp column' : 'Group column'}</Label>
+                  <Select id="diag-key" value={splitColumn} onChange={e => setSplitColumn(e.target.value)}>
+                    <option value="">Choose a column…</option>
+                    {columns.filter((c:string) => c !== target).map((c:string) => <option key={c}>{c}</option>)}
+                  </Select>
+                </div>
+                <p className="text-xs leading-relaxed text-muted">{strategy === 'time' ?
+                  'Use complete ISO dates. Each fold evaluates later timestamps and keeps ties together.' :
+                  'Use a complete entity ID. Each group stays on one side of the split.'} The key is excluded from predictors.</p>
+              </>}
+            </div>
             <div className="mt-4 flex flex-wrap items-center justify-between gap-4 border-t border-[#ECEEE9] pt-4">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="text-xs font-medium text-muted">Models (blank = train full suite):</span>
@@ -241,7 +276,7 @@ export default function DiagnosticsPage() {
                   />
                   Hyperparameter Search
                 </label>
-                <Button variant="lime" onClick={startTraining} disabled={!target || ['pending', 'running'].includes(jobState?.status)}>
+                <Button variant="lime" onClick={startTraining} disabled={!target || (strategy !== 'random' && !splitColumn) || ['pending', 'running'].includes(jobState?.status)}>
                   {['pending', 'running'].includes(jobState?.status) ? (
                     <>
                       <RefreshCw className="h-4 w-4 animate-spin" />
@@ -346,6 +381,7 @@ export default function DiagnosticsPage() {
 
               {activeExp && (
                 <>
+                  <PredictionHistory key={activeExp.id} model={activeExp}/>
                   <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
                     <StatCard label="Train Primary Score" value={activeExp.train_score?.toFixed(4)} sub={activeExp.primary_metric_name} icon={BrainCircuit} tone="primary" />
                     <StatCard label="Validation Score" value={activeExp.validation_score?.toFixed(4)} sub={`CV: ${activeExp.cv_mean?.toFixed(3)} ± ${activeExp.cv_std?.toFixed(3)}`} icon={Activity} tone="primary" />
@@ -357,7 +393,7 @@ export default function DiagnosticsPage() {
                     <Card>
                       <CardHeader>
                         <CardTitle>Learning Curves ({activeExp.model_name})</CardTitle>
-                        <CardDescription>Training vs validation score across sample sizes</CardDescription>
+                        <CardDescription>Base pipeline scores across training sizes. Tuned models use a separate search inside each evaluation fold.</CardDescription>
                       </CardHeader>
                       <CardContent className="h-72">
                         {activeExp.learning_curve?.length ? (
@@ -370,8 +406,8 @@ export default function DiagnosticsPage() {
                                 contentStyle={{ backgroundColor: '#111214', borderColor: '#27292E', borderRadius: '12px', color: '#FFFFFF', fontSize: '11px' }}
                               />
                               <Legend wrapperStyle={{ fontSize: '11px' }} />
-                              <Line type="monotone" dataKey="train_mean" name="Training Score" stroke="#111214" strokeWidth={2.5} dot={{ r: 4 }} />
-                              <Line type="monotone" dataKey="val_mean" name="CV Validation Score" stroke="#84CC16" strokeWidth={2.5} dot={{ r: 4 }} />
+                              <Line isAnimationActive={false} type="monotone" dataKey="train_mean" name="Training Score" stroke="#111214" strokeWidth={2.5} dot={{ r: 4 }} />
+                              <Line isAnimationActive={false} type="monotone" dataKey="val_mean" name="CV Validation Score" stroke="#84CC16" strokeWidth={2.5} dot={{ r: 4 }} />
                             </LineChart>
                           </ResponsiveContainer>
                         ) : (
@@ -430,7 +466,7 @@ export default function DiagnosticsPage() {
                               <Tooltip
                                 contentStyle={{ backgroundColor: '#111214', borderColor: '#27292E', borderRadius: '12px', color: '#FFFFFF', fontSize: '11px' }}
                               />
-                              <Bar dataKey="normalized_pct" name="Share %" fill="#111214" radius={[0, 6, 6, 0]} />
+                              <Bar isAnimationActive={false} dataKey="normalized_pct" name="Share %" fill="#111214" radius={[0, 6, 6, 0]} />
                             </BarChart>
                           </ResponsiveContainer>
                         ) : (
@@ -445,7 +481,8 @@ export default function DiagnosticsPage() {
                           {activeExp.confusion_matrix ? 'Held-Out Test Confusion Matrix' : 'Split Configuration & Reproducibility'}
                         </CardTitle>
                         <CardDescription>
-                          Train: {activeExp.split_info?.train_rows} · Val: {activeExp.split_info?.validation_rows} · Test: {activeExp.split_info?.test_rows} · Seed: {activeExp.random_seed}
+                          Split {activeExp.split_info?.strategy || 'random'} {activeExp.split_info?.split_column || ''} ·
+                          Train {activeExp.split_info?.train_rows} · Val: {activeExp.split_info?.validation_rows} · Test: {activeExp.split_info?.test_rows} · Seed: {activeExp.random_seed}
                         </CardDescription>
                       </CardHeader>
                       <CardContent>
@@ -485,7 +522,7 @@ export default function DiagnosticsPage() {
                           </div>
                         ) : (
                           <div className="space-y-2 text-xs text-muted">
-                            <p>• Stratified split: {activeExp.split_info?.stratified ? 'Yes' : 'No (Regression)'}</p>
+                            <p>• Stratified split: {activeExp.split_info?.stratified ? 'Yes' : 'No'}</p>
                             <p>• Cross-validation folds: {activeExp.cv_folds}</p>
                             <p>• Imbalance strategy: {activeExp.imbalance_method || 'none'}</p>
                             <p>• Hyperparameters: <code>{JSON.stringify(activeExp.hyperparameters)}</code></p>
@@ -502,4 +539,29 @@ export default function DiagnosticsPage() {
       )}
     </AppShell>
   );
+}
+
+function PredictionHistory({model}:{model:any}) {
+  const [data,show]=useState<any>();
+  const [error,fail]=useState('');
+  async function load() {
+    try {show(await apiFetch('/models/'+model.id+'/predictions'));fail('');}
+    catch(e){fail((e as Error).message);}
+  }
+  return <Card className="space-y-3 p-5 text-sm">
+    <h3 className="font-bold">Prediction monitoring · {model.model_name}</h3>
+    <p className="break-all text-xs">Experiment {model.id} · Dataset version {model.version_id}</p>
+    <p>Compare numeric distributions with the first batch. Distances are in input units. Performance requires supplied labels.</p>
+    <Button size="sm" variant="outline" onClick={load}>Load prediction history</Button>
+    {error && <p role="alert">{error}</p>}
+    {data && !data.items.length && <p>No prediction batches recorded.</p>}
+    {data?.items.map((r:any)=><details className="break-words border-t py-2" key={r.batch}>
+      <summary className="cursor-pointer">{r.batch} · {r.n} observations · {new Date(r.at).toLocaleString()}</summary>
+      <p>Approximate Wasserstein distance from {data.baseline} · Predictions {r.prediction_distance.toPrecision(3)}</p>
+      {Object.entries(r.feature_distances).map(([k,v])=><p key={k}>{k} · {Number(v).toPrecision(3)}</p>)}
+      {!r.performance ? <p>Ground truth unavailable.</p> :
+        <><p>{Object.entries(r.performance).filter(([k])=>k!=='calibration').map(([k,v])=>k+' '+Number(v).toFixed(4)).join(' · ')}</p>
+        {r.performance.calibration?.map((b:any,i:number)=><p key={i}>Mean probability {b.mean_probability.toFixed(3)} · Observed rate {b.positive_rate.toFixed(3)} · {b.count} labels</p>)}</>}
+    </details>)}
+  </Card>;
 }

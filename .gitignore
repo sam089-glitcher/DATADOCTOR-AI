@@ -10,3 +10,5 @@ backend/storage/
 .pytest_cache/
 test-results/
 playwright-report/
+
+*.tsbuildinfo

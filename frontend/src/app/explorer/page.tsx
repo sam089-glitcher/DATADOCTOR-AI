@@ -41,42 +41,39 @@ export default function ExplorerPage() {
       setSortBy('');
       setSearch('');
     }
-  }, [activeDataset?.id]);
+  }, [activeDataset]);
 
   useEffect(() => {
-    if (!activeDataset) return;
+    if (!versionId || !activeDataset?.versions?.some((v:any)=>v.id===versionId)) return;
+    let cancelled = false;
+    setProfile(null);
+    setError('');
+    api.getProfile(activeDataset.id, versionId)
+      .then(res => { if (!cancelled) setProfile(res.profile); })
+      .catch(() => { if (!cancelled) setError('Could not load this version’s profile.'); });
+    return () => { cancelled = true; };
+  }, [activeDataset, versionId]);
+
+  useEffect(() => {
+    if (!versionId || !activeDataset?.versions?.some((v:any)=>v.id===versionId)) return;
     let cancelled = false;
     setLoading(true);
-    setError('');
-    Promise.all([
+    setPreview(null);
+    const timer = window.setTimeout(() => {
       api.previewDataset(activeDataset.id, {
-        page,
-        page_size: pageSize,
-        version_id: versionId || undefined,
-        search: search || undefined,
-        sort_by: sortBy || undefined,
-        sort_dir: sortDir,
-      }),
-      api.getProfile(activeDataset.id, versionId || undefined),
-    ])
-      .then(([prevRes, profRes]) => {
-        if (cancelled) return;
-        setPreview(prevRes);
-        setProfile(profRes.profile);
-        if (!selectedCol && prevRes.columns?.length) {
-          setSelectedCol(prevRes.columns[0].name);
-        }
-      })
-      .catch((e) => {
+        page, page_size:pageSize, version_id:versionId, search:search || undefined,
+        sort_by:sortBy || undefined, sort_dir:sortDir,
+      }).then(res => {
+        if(cancelled) return;
+        setPreview(res);
+        setSelectedCol(current => res.columns?.some((col:{name:string})=>col.name===current)
+          ? current : res.columns?.[0]?.name || '');
+      }).catch(e=>{
         if (!cancelled) setError(e instanceof Error ? e.message : 'Failed to load dataset preview.');
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [activeDataset?.id, versionId, page, pageSize, search, sortBy, sortDir]);
+      }).finally(()=>{ if(!cancelled) setLoading(false); });
+    }, search ? 250 : 0);
+    return () => { cancelled = true; window.clearTimeout(timer); };
+  }, [activeDataset, versionId, page, pageSize, search, sortBy, sortDir]);
 
   const toggleSort = (col: string) => {
     if (sortBy === col) {
@@ -113,11 +110,11 @@ export default function ExplorerPage() {
                       setSearch(e.target.value);
                       setPage(1);
                     }}
-                    placeholder="Filter rows..."
+                    aria-label="Filter rows" placeholder="Filter rows..."
                     className="pl-10"
                   />
                 </div>
-                <Select
+                <Select aria-label="Dataset version"
                   value={versionId}
                   onChange={(e) => {
                     setVersionId(e.target.value);
@@ -235,7 +232,7 @@ export default function ExplorerPage() {
                                 fontSize: '11px',
                               }}
                             />
-                            <Bar dataKey="count" fill="#111214" radius={[6, 6, 0, 0]} />
+                            <Bar isAnimationActive={false} dataKey="count" fill="#111214" radius={[6, 6, 0, 0]} />
                           </BarChart>
                         </ResponsiveContainer>
                       ) : (

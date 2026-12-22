@@ -1,4 +1,6 @@
+import csv
 import hashlib
+from io import StringIO
 from io import BytesIO
 import json
 from pathlib import Path
@@ -39,10 +41,12 @@ def compute_file_hash(content: bytes) -> str:
 
 def _detect_csv_encoding(content: bytes) -> str:
     sample = content[:262144]
+    if content.startswith((b"\xff\xfe", b"\xfe\xff")):
+        return "utf-16"
     if sample.startswith(b"\xef\xbb\xbf"):
         return "utf-8-sig"
     try:
-        sample.decode("utf-8")
+        content.decode("utf-8")
         return "utf-8"
     except UnicodeDecodeError:
         pass
@@ -55,13 +59,13 @@ def _detect_csv_encoding(content: bytes) -> str:
 def _validate_bytes_security(ext: str, content: bytes, content_type: str | None) -> None:
     if content_type:
         ct = content_type.split(";")[0].strip().lower()
-        if ct in BLOCKED_MIMES or (ct and not any(ct.startswith(prefix) for prefix in ALLOWED_MIME_PREFIXES)):
+        if ct in BLOCKED_MIMES or (ct and ct not in ALLOWED_MIME_PREFIXES):
             raise HTTPException(415, f"Unsupported or unsafe MIME type: {ct}")
 
     if ext in {".csv", ".json"}:
         if content.startswith((b"MZ", b"\x7fELF", b"#!")):
             raise HTTPException(400, "Executable or script content is not allowed.")
-        if b"\x00" in content[:8192]:
+        if b"\x00" in content and not content.startswith((b"\xff\xfe", b"\xfe\xff")):
             raise HTTPException(400, "Binary null bytes detected in text dataset.")
 
     if ext == ".xlsx":
@@ -96,19 +100,25 @@ def parse_tabular_bytes(content: bytes, filename: str, content_type: str | None 
     try:
         if ext == ".csv":
             encoding = _detect_csv_encoding(content)
-            buf = BytesIO(content)
-            if len(content) > 5 * 1024 * 1024:
-                chunks = list(
-                    pd.read_csv(
-                        buf,
-                        encoding=encoding,
-                        chunksize=settings.csv_chunk_size,
-                        low_memory=False,
-                    )
-                )
-                df = pd.concat(chunks, ignore_index=True) if chunks else pd.DataFrame()
-            else:
-                df = pd.read_csv(buf, encoding=encoding, low_memory=False)
+            text = content.decode(encoding)
+            if "\x00" in text:
+                raise ValueError("Invalid text")
+            header = next((line for line in StringIO(text) if line.strip()), "")
+            # Sniff only separators outside quoted fields. One-column files are valid.
+            separators = [",", ";", "\t", "|"]
+            sep = max(separators, key=lambda d: len(next(csv.reader([header], delimiter=d))))
+            reader = csv.reader(StringIO(text, newline=""), delimiter=sep, strict=True)
+            width = 0
+            for row in reader:
+                if not row:
+                    continue
+                width = width or len(row)
+                if len(row) != width or width > settings.max_columns:
+                    raise HTTPException(400, "CSV rows must match the header and column limit.")
+                if width * reader.line_num > settings.max_dataset_cells:
+                    raise HTTPException(413, "Dataset exceeds the processing cell limit.")
+            # The profiler needs a full frame. Avoid retaining a second list of parsed chunks.
+            df = pd.read_csv(StringIO(text), sep=sep, low_memory=False)
         elif ext == ".xlsx":
             df = pd.read_excel(BytesIO(content), engine="openpyxl")
         else:
@@ -125,12 +135,27 @@ def parse_tabular_bytes(content: bytes, filename: str, content_type: str | None 
                     raise ValueError("JSON object must contain a 'data' or 'records' array, or equal-length column arrays.")
             if not isinstance(parsed, (list, dict)):
                 raise ValueError("JSON root must be an array of records or a structured data object.")
+            if isinstance(parsed, list):
+                if any(not isinstance(row, dict) for row in parsed):
+                    raise ValueError("Expected a list of records")
+                columns = set()
+                for row in parsed:
+                    columns.update(row)
+                    if len(columns) > settings.max_columns or len(columns) * len(parsed) > settings.max_dataset_cells:
+                        raise HTTPException(413, "JSON table exceeds processing limits.")
+                values = (v for row in parsed for v in row.values())
+            else:
+                values = (v for column in parsed.values() for v in column)
+            if any(isinstance(v, (list, dict)) for v in values):
+                raise HTTPException(400, "Nested cells are unsupported. Flatten JSON records before upload.")
             df = pd.DataFrame(parsed)
     except HTTPException:
         raise
     except Exception as exc:
-        raise HTTPException(400, f"Could not parse dataset safely: {type(exc).__name__}: {str(exc)[:200]}") from exc
+        raise HTTPException(400, "Cannot parse the dataset. Check its format, encoding and row structure.") from exc
 
+    if df.size > settings.max_dataset_cells:
+        raise HTTPException(413, "Dataset exceeds the processing cell limit.")
     if df.empty or len(df.columns) == 0:
         raise HTTPException(400, "Dataset has no rows or columns.")
     if len(df.columns) > settings.max_columns:
@@ -138,15 +163,17 @@ def parse_tabular_bytes(content: bytes, filename: str, content_type: str | None 
 
     # Normalize column names cleanly while preserving uniqueness
     raw_cols = [str(c).strip() if str(c).strip() else f"column_{i}" for i, c in enumerate(df.columns)]
-    seen: dict[str, int] = {}
-    unique_cols: list[str] = []
+    seen = set()
+    unique_cols = []
     for col in raw_cols:
-        if col in seen:
-            seen[col] += 1
-            unique_cols.append(f"{col}_{seen[col]}")
-        else:
-            seen[col] = 0
-            unique_cols.append(col)
+        if len(col) > 255 or "\x00" in col:
+            raise HTTPException(400, "Invalid or oversized column name.")
+        name, suffix = col, 0
+        while name in seen:
+            suffix += 1
+            name = f"{col}_{suffix}"
+        seen.add(name)
+        unique_cols.append(name)
     df.columns = unique_cols
 
     return df, ext.lstrip("."), encoding
@@ -154,7 +181,7 @@ def parse_tabular_bytes(content: bytes, filename: str, content_type: str | None 
 
 async def read_and_validate_upload(file: UploadFile) -> tuple[bytes, pd.DataFrame, str, str, str, str]:
     filename = file.filename or "dataset.csv"
-    content = await file.read()
+    content = await file.read(settings.max_upload_mb * 1024 * 1024 + 1)
     df, fmt, encoding = parse_tabular_bytes(content, filename, file.content_type)
     file_hash = compute_file_hash(content)
     return content, df, filename, fmt, encoding, file_hash
@@ -167,10 +194,10 @@ def _safe_json_scalar(val: Any) -> Any:
         if np.isnan(val) or np.isinf(val):
             return None
         return round(float(val), 6)
-    if isinstance(val, (int, np.integer)):
-        return int(val)
     if isinstance(val, (bool, np.bool_)):
         return bool(val)
+    if isinstance(val, (int, np.integer)):
+        return int(val)
     if pd.isna(val):
         return None
     if isinstance(val, pd.Timestamp):
@@ -280,14 +307,17 @@ def preview_dataframe(
     }
 
 
-def save_version_dataframe(df: pd.DataFrame, storage_key: str, storage: StorageBackend) -> str:
+def save_version_dataframe(df: pd.DataFrame, storage_key: str, storage: StorageBackend, reserve=None) -> str:
     csv_bytes = df.to_csv(index=False).encode("utf-8")
-    storage.put_bytes(storage_key, csv_bytes, content_type="text/csv")
     meta = {
         "dtypes": {str(c): str(df[c].dtype) for c in df.columns},
         "columns": [str(c) for c in df.columns],
     }
-    storage.put_bytes(f"{storage_key}.meta.json", json.dumps(meta).encode("utf-8"), content_type="application/json")
+    sidecar = json.dumps(meta).encode("utf-8")
+    if reserve:
+        reserve(len(csv_bytes) + len(sidecar))
+    storage.put_bytes(storage_key, csv_bytes, content_type="text/csv")
+    storage.put_bytes(f"{storage_key}.meta.json", sidecar, content_type="application/json")
     return storage_key
 
 
@@ -316,18 +346,4 @@ def load_dataframe_from_storage(
                     pass
         return df
 
-    if file_format == "csv":
-        enc = encoding or _detect_csv_encoding(raw)
-        if len(raw) > 5 * 1024 * 1024:
-            chunks = list(pd.read_csv(BytesIO(raw), encoding=enc, chunksize=settings.csv_chunk_size, low_memory=False))
-            return pd.concat(chunks, ignore_index=True) if chunks else pd.DataFrame()
-        return pd.read_csv(BytesIO(raw), encoding=enc, low_memory=False)
-    if file_format == "xlsx":
-        return pd.read_excel(BytesIO(raw), engine="openpyxl")
-    if file_format == "json":
-        enc = encoding or _detect_csv_encoding(raw)
-        parsed = json.loads(raw.decode(enc))
-        if isinstance(parsed, dict):
-            parsed = parsed.get("data", parsed.get("records", parsed))
-        return pd.DataFrame(parsed)
-    raise ValueError(f"Unsupported stored format: {file_format}")
+    return parse_tabular_bytes(raw, f"original.{file_format}")[0]

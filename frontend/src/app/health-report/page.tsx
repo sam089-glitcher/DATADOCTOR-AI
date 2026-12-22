@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import { AlertTriangle, CheckCircle2, Copy, HeartPulse, RefreshCw, Sparkles } from 'lucide-react';
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { Readiness } from '@/components/Readiness';
 import { AppShell } from '@/components/layout/AppShell';
 import {
   Alert,
@@ -25,7 +26,7 @@ export default function HealthReportPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
-  const loadQuality = async (recompute = false) => {
+  const loadQuality = React.useCallback(async (recompute = false) => {
     if (!activeDataset) return;
     setBusy(true);
     setError('');
@@ -43,13 +44,9 @@ export default function HealthReportPage() {
     } finally {
       setBusy(false);
     }
-  };
+  }, [activeDataset, refreshDatasets]);
 
-  useEffect(() => {
-    if (activeDataset?.id) {
-      loadQuality(false);
-    }
-  }, [activeDataset?.id, activeDataset?.active_version_id]);
+  useEffect(() => { void loadQuality(); }, [loadQuality]);
 
   const missingChart = (profile?.columns || [])
     .filter((c: any) => c.missing > 0)
@@ -82,6 +79,7 @@ export default function HealthReportPage() {
 
           {profile && (
             <>
+              <Readiness key={activeDataset.active_version_id} dataset={activeDataset} columns={profile.columns.map((c:any)=>c.name)} />
               <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
                 <StatCard
                   label="Health Score"
@@ -123,7 +121,7 @@ export default function HealthReportPage() {
                 <CardHeader>
                   <CardTitle>Transparent Health Score Formula</CardTitle>
                   <CardDescription>
-                    <code className="rounded bg-canvas px-2 py-0.5 font-mono text-[11px] text-ink">
+                    {profile.health_score_breakdown?.scope} <code className="break-words rounded bg-canvas px-2 py-0.5 font-mono text-[11px] text-ink">
                       {profile.health_score_breakdown?.formula}
                     </code>
                   </CardDescription>
@@ -135,11 +133,18 @@ export default function HealthReportPage() {
                         <span className="font-bold text-ink">{comp.name}</span>
                         <Badge variant="primary">{Math.round(comp.weight * 100)}%</Badge>
                       </div>
-                      <div className="mt-2 font-display text-2xl font-bold text-ink">{comp.score}</div>
+                      <div className="mt-2 font-display text-2xl font-bold text-ink">{comp.score ?? 'N/A'}</div>
                       <div className="mt-2 h-2 w-full rounded-full bg-[#DFE2DA]">
                         <div className="h-2 rounded-full bg-obsidian" style={{ width: `${Math.min(100, comp.score)}%` }} />
                       </div>
                       <p className="mt-2 text-[11px] leading-snug text-muted">{comp.detail}</p>
+                      {comp.calculation && <details className="mt-2 text-xs leading-relaxed">
+                        <summary className="cursor-pointer font-semibold">How this was scored</summary>
+                        <p>{comp.calculation}</p>
+                        {comp.applicable && <p>{comp.points_lost} points lost</p>}
+                        {!!comp.columns?.length && <p className="break-words">{comp.columns.join(', ')}</p>}
+                        <p>{comp.action}</p>
+                      </details>}
                     </div>
                   ))}
                 </CardContent>
@@ -153,6 +158,9 @@ export default function HealthReportPage() {
                     <CardDescription>Row distribution: {profile.row_missing_buckets?.complete_0_pct} complete rows</CardDescription>
                   </CardHeader>
                   <CardContent className="h-72">
+                    <ul className="sr-only" aria-label="Missing percentages by column">
+                      {missingChart.map((c:any)=><li key={c.name}>{c.name} {c.missing_pct}% missing</li>)}
+                    </ul>
                     {missingChart.length > 0 ? (
                       <ResponsiveContainer width="100%" height="100%">
                         <BarChart data={missingChart} margin={{ top: 10, right: 12, left: -16, bottom: 28 }}>
@@ -162,7 +170,7 @@ export default function HealthReportPage() {
                           <Tooltip
                             contentStyle={{ backgroundColor: '#111214', borderColor: '#27292E', borderRadius: '12px', color: '#FFFFFF', fontSize: '11px' }}
                           />
-                          <Bar dataKey="missing_pct" name="Missing %" fill="#F59E0B" radius={[6, 6, 0, 0]} />
+                          <Bar isAnimationActive={false} dataKey="missing_pct" name="Missing %" fill="#F59E0B" radius={[6, 6, 0, 0]} />
                         </BarChart>
                       </ResponsiveContainer>
                     ) : (
@@ -331,7 +339,8 @@ export default function HealthReportPage() {
                         {corr.columns.map((rowCol: string, i: number) => (
                           <tr key={rowCol}>
                             <td className="max-w-[120px] truncate pr-3 font-semibold text-ink">{rowCol}</td>
-                            {corr.matrix[i].map((val: number, j: number) => {
+                            {corr.matrix[i].map((val: number | null, j: number) => {
+                              if (val === null) return <td key={j} title="Insufficient paired values or no variation" className="text-center text-muted">N/A</td>;
                               const abs = Math.abs(val);
                               const bg =
                                 i === j

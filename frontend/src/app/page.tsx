@@ -1,6 +1,8 @@
 'use client';
+import { buttonVariants } from '@/components/ui/primitives';
 
 import React, { useRef, useState } from 'react';
+import Image from 'next/image';
 import Link from 'next/link';
 import {
   Activity,
@@ -21,14 +23,15 @@ import {
   VolumeX,
   Wand2,
 } from 'lucide-react';
+import { PlanList } from '@/components/PlanList';
 import { useWorkspace } from '@/context/workspace-context';
-import { Button } from '@/components/ui/primitives';
+
 
 const HERO_HIGHLIGHTS = [
   { label: '01', title: 'Automated Data Profiling & Health Score' },
-  { label: '02', title: 'Leakage-Free Imbalance & Pipeline Optimization' },
+  { label: '02', title: 'Class Imbalance & Pipeline Optimization' },
   { label: '03', title: 'Fairlearn Statistical & Group Fairness Audit' },
-  { label: '04', title: 'Real ML Bias/Variance & SHAP Diagnostics' },
+  { label: '04', title: 'ML Diagnostics & Feature Importance' },
 ];
 
 const PROCESS_STEPS = [
@@ -123,10 +126,10 @@ export default function LandingPage() {
       <header className="sticky top-0 z-30 border-b border-[#E3E5DF]/90 bg-canvas/85 backdrop-blur">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 md:px-8">
           <Link href="/" className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-full bg-obsidian text-limeAccent">
+            <div className="hidden h-9 w-9 items-center justify-center rounded-full bg-obsidian text-limeAccent sm:flex">
               <Activity className="h-4 w-4" />
             </div>
-            <span className="font-display text-base font-bold tracking-tight text-ink">
+            <span className="whitespace-nowrap font-display text-sm font-bold tracking-tight text-ink sm:text-base">
               DataDoctor <span className="rounded-md bg-limeAccent px-1.5 py-0.5 text-xs text-obsidian">AI</span>
             </span>
           </Link>
@@ -145,25 +148,19 @@ export default function LandingPage() {
 
           <div className="flex items-center gap-2.5">
             {user ? (
-              <Link href="/dashboard">
-                <Button size="sm">
+              <Link href="/dashboard" className={buttonVariants({variant:"primary",size:"sm"})}>
                   Open Workspace
                   <ArrowRight className="h-3.5 w-3.5" />
-                </Button>
-              </Link>
+                </Link>
             ) : (
               <>
-                <Link href="/auth?mode=login">
-                  <Button variant="ghost" size="sm">
+                <Link href="/auth?mode=login" className="whitespace-nowrap px-1 py-2 text-xs font-semibold sm:px-4">
                     Sign In
-                  </Button>
-                </Link>
-                <Link href="/auth?mode=register">
-                  <Button size="sm">
+                  </Link>
+                <Link href="/auth?mode=register" className={buttonVariants({variant:"primary",size:"sm",className:"whitespace-nowrap px-2 sm:px-4"})}>
                     Get Started
                     <ArrowRight className="h-3.5 w-3.5" />
-                  </Button>
-                </Link>
+                  </Link>
               </>
             )}
           </div>
@@ -179,22 +176,17 @@ export default function LandingPage() {
               Your AI-Powered Data Scientist
             </div>
             <h1 className="font-display text-5xl font-bold leading-[0.98] tracking-[-0.04em] text-ink sm:text-6xl lg:text-[68px]">
-              Clean Data.
-              <br />
-              Build <span className="text-[#78C800]">Better</span> Models.
+              Know When Your Data Goes <span className="text-[#507C00]">Wrong.</span>
             </h1>
             <p className="mt-5 max-w-lg text-sm leading-relaxed text-muted md:text-base">
-              Upload any CSV, XLSX, or JSON dataset—supervised or unsupervised. Automatically uncover quality flaws,
-              class imbalance, fairness gaps, and real ML overfitting before training.
+              Monitor data sources for changes, trace quality issues to individual columns and test how your models perform on unseen data.
             </p>
 
             <div className="mt-8 flex flex-wrap items-center gap-3.5">
-              <Link href={user ? '/upload' : '/auth?mode=register'}>
-                <Button size="lg">
-                  {user ? 'Upload Dataset' : 'Create Free Workspace'}
+              <Link href={user ? '/upload' : '/auth?mode=register'} className={buttonVariants({variant:"primary",size:"lg"})}>
+                  {user ? 'Upload Dataset' : 'Start Free Trial'}
                   <ArrowRight className="h-4 w-4" />
-                </Button>
-              </Link>
+                </Link>
               <a
                 href="#process"
                 className="inline-flex h-12 items-center gap-2.5 rounded-full border border-[#D8DBD2] bg-white px-5 text-sm font-semibold text-ink transition hover:bg-subtle"
@@ -204,12 +196,13 @@ export default function LandingPage() {
                 </span>
                 See 4-Step Flow
               </a>
+              <Link href="/demo" className="rounded-full px-2 py-3 text-sm font-bold underline underline-offset-4">Try the demo</Link>
             </div>
 
             <div className="mt-8 flex flex-wrap items-center gap-5 text-xs font-medium text-muted">
               <span className="flex items-center gap-1.5">
                 <CheckCircle2 className="h-4 w-4 text-[#65A30D]" />
-                Zero Data Leakage
+                Training-fold resampling
               </span>
               <span className="flex items-center gap-1.5">
                 <ShieldCheck className="h-4 w-4 text-[#65A30D]" />
@@ -217,7 +210,7 @@ export default function LandingPage() {
               </span>
               <span className="flex items-center gap-1.5">
                 <Sparkles className="h-4 w-4 text-[#65A30D]" />
-                Works Offline Without Paid API Keys
+                No paid AI key required
               </span>
             </div>
           </div>
@@ -225,7 +218,7 @@ export default function LandingPage() {
           {/* Right Hero Artwork */}
           <div className="relative">
             <div className="relative overflow-hidden rounded-[2rem] border border-[#E3E5DF] bg-[#ECEDE9] shadow-card">
-              <img
+              <Image width={960} height={880} priority sizes="(min-width: 1024px) 50vw, 100vw"
                 src="/images/hero-data-sculpture.jpg"
                 alt="DataDoctor AI minimalist 3D data intelligence sculpture"
                 className="h-[380px] w-full object-cover object-center md:h-[440px]"
@@ -294,15 +287,13 @@ export default function LandingPage() {
               Data Diagnostics.
             </h2>
             <p className="mt-3 text-xs leading-relaxed text-muted sm:text-sm">
-              Every diagnostic number comes from real statistical computations and cross-validated ML training—never guesses.
+              Trace quality scores to the columns behind them and compare training and validation metrics.
             </p>
             <div className="mt-6">
-              <Link href={user ? '/dashboard' : '/auth?mode=register'}>
-                <Button variant="lime" size="md">
+              <Link href={user ? '/dashboard' : '/auth?mode=register'} className={buttonVariants({variant:"lime",size:"md"})}>
                   Explore All Modules
                   <ArrowRight className="h-4 w-4" />
-                </Button>
-              </Link>
+                </Link>
             </div>
           </div>
 
@@ -335,7 +326,7 @@ export default function LandingPage() {
               {
                 icon: BrainCircuit,
                 title: 'ML Bias & Variance Lab',
-                desc: 'Trains real classification & regression models with learning curves & SHAP.',
+                desc: 'Compare classification and regression models with learning curves and feature importance.',
                 tag: '5+ Models',
                 image: '/images/ai-orb-visual.jpg',
                 alt: 'AI diagnostic core orb',
@@ -361,7 +352,7 @@ export default function LandingPage() {
                   </div>
 
                   <div className="mt-5 overflow-hidden rounded-2xl border border-[#ECEEE9] bg-canvas">
-                    <img
+                    <Image width={480} height={320} sizes="(min-width: 768px) 25vw, 100vw"
                       src={card.image}
                       alt={card.alt}
                       className="h-32 w-full object-cover"
@@ -471,21 +462,18 @@ export default function LandingPage() {
               <span className="text-limeAccent">Trust.</span>
             </h2>
             <p className="mt-4 text-xs leading-relaxed text-slate-300">
-              Built for responsible machine learning: transformers fit only on training partitions, resampling happens
-              strictly inside CV folds, and original files stay immutable.
+              Compare validation results, inspect group differences and review every transformation before saving a new version.
             </p>
             <div className="mt-6">
-              <Link href={user ? '/dashboard' : '/auth?mode=register'}>
-                <Button variant="lime" size="sm">
+              <Link href={user ? '/dashboard' : '/auth?mode=register'} className={buttonVariants({variant:"lime",size:"sm"})}>
                   Launch Workspace
                   <ArrowRight className="h-3.5 w-3.5" />
-                </Button>
-              </Link>
+                </Link>
             </div>
           </div>
 
           <div className="flex justify-center">
-            <img
+            <Image width={288} height={288}
               src="/images/obsidian-torus.jpg"
               alt="Interlocking black and lime 3D torus sculpture"
               className="h-60 w-60 rounded-3xl object-cover md:h-72 md:w-72"
@@ -495,7 +483,7 @@ export default function LandingPage() {
           <div className="space-y-6 border-t border-white/10 pt-6 md:border-l md:border-t-0 md:pl-8 md:pt-0">
             {[
               { stat: '6+', label: 'Analytical & ML Engines' },
-              { stat: '100%', label: 'Leakage-Free Pipelines' },
+              { stat: 'v0', label: 'Original File Preserved' },
               { stat: '4', label: 'Report Export Formats' },
             ].map((s) => (
               <div key={s.label}>
@@ -522,12 +510,10 @@ export default function LandingPage() {
               Watch how DataDoctor AI transforms raw files into verified models—or click any step below to jump straight to that stage.
             </p>
           </div>
-          <Link href={user ? '/upload' : '/auth?mode=register'}>
-            <Button size="sm">
+          <Link href={user ? '/upload' : '/auth?mode=register'} className={buttonVariants({variant:"primary",size:"sm"})}>
               Try Step 1 Now
               <ArrowRight className="h-3.5 w-3.5" />
-            </Button>
-          </Link>
+            </Link>
         </div>
 
         <div className="grid gap-6 lg:grid-cols-[1.22fr_0.78fr] lg:items-stretch">
@@ -595,22 +581,13 @@ export default function LandingPage() {
               return (
                 <div
                   key={step.num}
-                  role="button"
-                  tabIndex={0}
-                  onClick={() => jumpToStep(idx)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' || e.key === ' ') {
-                      e.preventDefault();
-                      jumpToStep(idx);
-                    }
-                  }}
                   className={`group flex cursor-pointer items-center justify-between gap-4 rounded-3xl border p-4 transition-all ${
                     isActive
                       ? 'border-obsidian bg-obsidian text-white shadow-obsidian'
                       : 'border-[#E3E5DF] bg-white text-ink shadow-card hover:border-obsidian/40'
                   }`}
                 >
-                  <div className="flex items-start gap-3.5">
+                  <button type="button" aria-pressed={isActive} onClick={() => jumpToStep(idx)} className="flex flex-1 items-start gap-3.5 text-left">
                     <span
                       className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full font-display text-xs font-bold transition ${
                         isActive ? 'bg-limeAccent text-obsidian' : 'bg-obsidian text-limeAccent'
@@ -631,10 +608,10 @@ export default function LandingPage() {
                         {step.desc}
                       </p>
                     </div>
-                  </div>
+                  </button>
                   <Link
                     href={user ? step.href : '/auth?mode=register'}
-                    onClick={(e) => e.stopPropagation()}
+
                     aria-label={`Open ${step.title} module`}
                     className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full border transition ${
                       isActive
@@ -651,24 +628,42 @@ export default function LandingPage() {
         </div>
       </section>
 
+      <section className="mx-auto max-w-7xl space-y-6 px-4 py-14 md:px-8" id="plans">
+        <h2 className="font-display text-3xl font-bold tracking-tight">Plans for your data team</h2>
+        <PlanList />
+        <p className="text-sm text-muted">Monthly prices in INR. Administrators manage monthly and annual access. No online checkout.</p>
+        <div className="grid gap-8 border-t pt-8 md:grid-cols-2">
+          <div>
+            <h2 className="mb-3 font-display text-2xl font-bold">What changed in your database?</h2>
+            <p className="text-sm leading-relaxed text-muted">Schedule a read-only check on an approved PostgreSQL table. Compare each scan with a baseline to spot schema changes, missing values and distribution shifts. Data Autopsy shows the evidence behind each incident and suggests what to check next.</p>
+          </div>
+          <div className="space-y-4 text-sm">
+            <details><summary className="cursor-pointer font-bold">Does a scan change my table?</summary>
+              <p className="mt-2">Scans use a read-only transaction. They count rows and check a limited sample. Sampled checks can miss changes outside that sample.</p></details>
+            <details><summary className="cursor-pointer font-bold">Can my database stay on a private network?</summary>
+              <p className="mt-2">Yes. Run the API and monitoring worker within your network and approve a dedicated reader for your workspace.</p></details>
+            <details><summary className="cursor-pointer font-bold">Can I undo a dataset optimization?</summary>
+              <p className="mt-2">Preview the changes, save a new version, then use Rollback in Optimization Studio to return to an earlier version.</p></details>
+          </div>
+        </div>
+      </section>
+
       {/* Bottom CTA Banner */}
       <section className="mx-auto max-w-7xl px-4 pb-16 md:px-8">
         <div className="flex flex-col items-start justify-between gap-6 rounded-[2rem] bg-obsidian p-8 text-white shadow-obsidian sm:flex-row sm:items-center md:p-10">
           <div>
             <h2 className="font-display text-2xl font-bold sm:text-3xl">
-              Let&apos;s Make Your Dataset{' '}
-              <span className="text-limeAccent">Production-Ready.</span>
+              Check Your First{' '}
+              <span className="text-limeAccent">Dataset.</span>
             </h2>
             <p className="mt-1.5 text-xs text-slate-300">
-              Start free in seconds—no external LLM API key required.
+              Try DataDoctor for 14 days. No payment details required.
             </p>
           </div>
-          <Link href={user ? '/upload' : '/auth?mode=register'}>
-            <Button variant="lime" size="lg">
+          <Link href={user ? '/upload' : '/auth?mode=register'} className={buttonVariants({variant:"lime",size:"lg"})}>
               Get Started Now
               <ArrowRight className="h-4 w-4" />
-            </Button>
-          </Link>
+            </Link>
         </div>
       </section>
 

@@ -61,7 +61,7 @@ export default function ImbalancePage() {
         .then((res) => setResult(res.imbalance))
         .catch(() => setResult(null));
     }
-  }, [activeDataset?.id]);
+  }, [activeDataset]);
 
   const toggleMethod = (id: string) => {
     setSelectedMethods((prev) => (prev.includes(id) ? prev.filter((m) => m !== id) : [...prev, id]));
@@ -226,9 +226,9 @@ export default function ImbalancePage() {
                     <div className="h-56 w-full sm:w-1/2">
                       <ResponsiveContainer width="100%" height="100%">
                         <PieChart>
-                          <Pie data={result.classes} dataKey="count" nameKey="label" innerRadius={48} outerRadius={80} paddingAngle={3}>
+                          <Pie isAnimationActive={false} data={result.classes} dataKey="count" nameKey="label" innerRadius={48} outerRadius={80} paddingAngle={3}>
                             {result.classes.map((_: any, i: number) => (
-                              <Cell key={i} fill={PIE_COLORS[i % PIE_COLORS.length]} />
+                              <Cell aria-label={String(result.classes[i].label) + " · " + result.classes[i].count} key={i} fill={PIE_COLORS[i % PIE_COLORS.length]} />
                             ))}
                           </Pie>
                           <Tooltip
@@ -270,7 +270,7 @@ export default function ImbalancePage() {
                       <div className="grid gap-2 sm:grid-cols-2">
                         {(result.supported_methods || []).map((m: any) => (
                           <div key={m.id} className="rounded-2xl border border-[#E5E7E1] bg-white p-3 text-[11px]">
-                            <div className="flex items-center justify-between gap-1">
+                            <div className="flex flex-wrap items-center justify-between gap-1">
                               <span className="font-bold text-ink">{m.name}</span>
                               {m.recommended && <Badge variant="primary">Recommended</Badge>}
                             </div>
@@ -286,13 +286,13 @@ export default function ImbalancePage() {
               {result.resampling_comparison?.length > 0 && (
                 <div className="grid gap-6 lg:grid-cols-2">
                   <Card>
-                    <CardHeader className="flex flex-row items-center justify-between">
+                    <CardHeader className="flex flex-row flex-wrap items-center justify-between">
                       <div>
                         <CardTitle>Before vs After Class Counts (Fold 1 Training Split)</CardTitle>
                         <CardDescription>Validation fold remains untouched to prevent leakage</CardDescription>
                       </div>
                       <Select
-                        value={selectedChartMethod}
+                        aria-label="Resampling chart method" value={selectedChartMethod}
                         onChange={(e) => setSelectedChartMethod(e.target.value)}
                         className="h-9 w-44 text-xs"
                       >
@@ -316,9 +316,9 @@ export default function ImbalancePage() {
                               contentStyle={{ backgroundColor: '#111214', borderColor: '#27292E', borderRadius: '12px', color: '#FFFFFF', fontSize: '11px' }}
                             />
                             <Legend wrapperStyle={{ fontSize: '11px' }} />
-                            <Bar dataKey="Train Before" fill="#94A3B8" radius={[6, 6, 0, 0]} />
-                            <Bar dataKey="Train After (Resampled)" fill="#111214" radius={[6, 6, 0, 0]} />
-                            <Bar dataKey="Validation (Untouched)" fill="#84CC16" radius={[6, 6, 0, 0]} />
+                            <Bar isAnimationActive={false} dataKey="Train Before" fill="#94A3B8" radius={[6, 6, 0, 0]} />
+                            <Bar isAnimationActive={false} dataKey="Train After (Resampled)" fill="#111214" radius={[6, 6, 0, 0]} />
+                            <Bar isAnimationActive={false} dataKey="Validation (Untouched)" fill="#84CC16" radius={[6, 6, 0, 0]} />
                           </BarChart>
                         </ResponsiveContainer>
                       ) : (

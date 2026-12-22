@@ -1,5 +1,6 @@
 'use client';
 
+import { GettingStarted, type Progress } from '@/components/GettingStarted';
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import {
@@ -31,28 +32,40 @@ import {
   StatCard,
 } from '@/components/ui/primitives';
 import { useWorkspace } from '@/context/workspace-context';
-import { api } from '@/lib/api';
+import { api, apiFetch } from '@/lib/api';
 import { formatBytes, formatDate } from '@/lib/utils';
 
 export default function DashboardPage() {
-  const { datasets, activeDataset, selectDataset } = useWorkspace();
+  const { scope, datasets, activeDataset, selectDataset } = useWorkspace();
   const [jobs, setJobs] = useState<any[]>([]);
   const [models, setModels] = useState<any[]>([]);
 
-  useEffect(() => {
-    api.listJobs().then(setJobs).catch(() => {});
-  }, []);
+  const [summary, setSummary] = useState<{progress:Progress; enabled:number; scheduled:number; open:number; critical:number; unacknowledged:number}>();
+  const [failed, setFailed] = useState(false);
+  const [modelError, setModelError] = useState(false);
+  function loadOverview() {
+    setFailed(false);
+    Promise.all([api.listJobs(), apiFetch('/monitoring/summary')])
+      .then(([activity, checks]) => { setJobs(activity); setSummary(checks); })
+      .catch(() => setFailed(true));
+  }
+  useEffect(() => { if (scope) loadOverview(); }, [scope]);
 
   useEffect(() => {
+    let current = true;
+    setModelError(false);
+    setModels([]);
     if (activeDataset?.id) {
-      api.listModels(activeDataset.id).then(setModels).catch(() => setModels([]));
+      api.listModels(activeDataset.id).then(rows => { if (current) setModels(rows); })
+        .catch(() => { if (current) setModelError(true); });
     } else {
       setModels([]);
     }
+    return () => { current = false; };
   }, [activeDataset?.id]);
 
   const avgHealth =
-    datasets.length > 0
+    datasets.some(d => typeof d.health_score === 'number')
       ? (
           datasets.reduce((acc, d) => acc + (typeof d.health_score === 'number' ? d.health_score : 0), 0) /
           Math.max(datasets.filter((d) => typeof d.health_score === 'number').length, 1)
@@ -60,7 +73,8 @@ export default function DashboardPage() {
       : '—';
 
   const totalRows = datasets.reduce((acc, d) => acc + (d.row_count || 0), 0);
-  const healthChartData = datasets.slice(0, 8).map((d) => ({
+  const healthChartData = datasets.filter(d => typeof d.health_score === 'number').slice(0, 8).map((d) => ({
+    fullName: d.name,
     name: d.name.length > 14 ? `${d.name.slice(0, 13)}…` : d.name,
     health: d.health_score ?? 0,
     rows: d.row_count,
@@ -72,17 +86,33 @@ export default function DashboardPage() {
       subtitle="Clear workspace snapshot of your datasets, health scores, jobs, and trained models"
     >
       <div className="space-y-6">
+        <GettingStarted progress={summary?.progress}/>
+        <Link href="/demo" className="inline-block text-sm font-semibold underline">Explore the synthetic demo</Link>
+        {failed ? <p role="alert">Monitoring and job counts unavailable. <button className="underline" onClick={loadOverview}>Retry</button></p> :
+          !summary ? <p role="status">Loading monitoring status…</p> :
+          <section className="flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-obsidian px-6 py-5 text-white">
+            <div className="space-y-1">
+              <h2 className="font-display text-lg font-bold">{summary.open ? summary.open + (summary.open === 1 ? ' open incident' : ' open incidents') :
+                summary.enabled ? 'No open incidents' : 'Monitor a data source'}</h2>
+              <p className="text-sm text-slate-300">{summary.open || summary.enabled ?
+                summary.critical + ' critical · ' + summary.unacknowledged + ' awaiting review · ' + summary.scheduled + ' scheduled monitors' :
+                'Connect a read-only source to establish a baseline and track changes.'}</p>
+            </div>
+            <Link href="/monitoring" className="inline-flex items-center gap-2 rounded-full bg-limeAccent px-4 py-2 text-sm font-bold text-obsidian">
+              {summary.open ? 'Review incidents' : 'Open monitoring'}<ArrowRight size={15}/>
+            </Link>
+          </section>}
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
           <StatCard label="Managed Datasets" value={datasets.length} sub={`${totalRows.toLocaleString()} total rows indexed`} icon={Database} tone="primary" />
-          <StatCard label="Average Health Score" value={avgHealth === '—' ? '—' : `${avgHealth}/100`} sub="Weighted quality formula" icon={HeartPulse} tone="success" />
-          <StatCard label="Trained Experiments" value={models.length} sub={activeDataset ? `For ${activeDataset.name}` : 'Select a dataset'} icon={BrainCircuit} tone="warning" />
-          <StatCard label="Background Jobs" value={jobs.length} sub={`${jobs.filter((j) => j.status === 'running').length} active now`} icon={Activity} tone="primary" />
+          <StatCard label="Average Health Score" value={avgHealth === '—' ? '—' : `${avgHealth}/100`} sub="Mean of scored datasets" icon={HeartPulse} tone="success" />
+          <StatCard label="Trained Experiments" value={!activeDataset || modelError ? '—' : models.length} sub={modelError ? 'Experiments unavailable' : activeDataset ? `For ${activeDataset.name}` : 'Select a dataset'} icon={BrainCircuit} tone="warning" />
+          <StatCard label="Recent Jobs" value={failed || !summary ? '—' : jobs.length} sub={failed || !summary ? 'Activity unavailable' : `${jobs.filter((j) => j.status === 'running').length} running in the latest 50`} icon={Activity} tone="primary" />
         </div>
 
         {datasets.length === 0 ? (
           <EmptyState
             title="Upload your first structured dataset"
-            description="Import CSV, XLSX, or JSON files to run profiling, imbalance detection, Fairlearn auditing, ML diagnostics, and leakage-free optimization."
+            description="Import CSV, XLSX, or JSON files to run profiling, imbalance detection, Fairlearn auditing, ML diagnostics, and reversible optimization."
             action={
               <Link href="/upload">
                 <Button variant="lime">
@@ -153,11 +183,12 @@ export default function DashboardPage() {
               <Card>
                 <CardHeader>
                   <CardTitle>Dataset Health Scores</CardTitle>
-                  <CardDescription>Computed from completeness, uniqueness, consistency, and outlier stability</CardDescription>
+                  <CardDescription>Up to eight scored datasets. See Health Report for the active weights.</CardDescription>
                 </CardHeader>
                 <CardContent className="h-72">
+                  <ul className="sr-only">{healthChartData.map((d,i)=><li key={i}>{d.fullName} · {d.health} out of 100</li>)}</ul>
                   <ResponsiveContainer width="100%" height="100%">
-                    <BarChart data={healthChartData} margin={{ top: 10, right: 12, left: -16, bottom: 20 }}>
+                    <BarChart aria-label="Health by dataset" data={healthChartData} margin={{ top: 10, right: 12, left: -16, bottom: 20 }}>
                       <CartesianGrid strokeDasharray="3 3" stroke="#E5E7EB" vertical={false} />
                       <XAxis dataKey="name" tick={{ fill: '#5C626E', fontSize: 11 }} />
                       <YAxis domain={[0, 100]} tick={{ fill: '#5C626E', fontSize: 11 }} />
@@ -170,7 +201,7 @@ export default function DashboardPage() {
                           fontSize: '12px',
                         }}
                       />
-                      <Bar dataKey="health" fill="#111214" radius={[8, 8, 0, 0]} maxBarSize={42} />
+                      <Bar isAnimationActive={false} dataKey="health" fill="#111214" radius={[8, 8, 0, 0]} maxBarSize={42} />
                     </BarChart>
                   </ResponsiveContainer>
                 </CardContent>

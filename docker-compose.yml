@@ -1,10 +1,12 @@
 services:
   postgres:
+    mem_limit: 384m
+    cpus: 1.0
     image: postgres:16-alpine
     restart: unless-stopped
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-datadoctor}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-datadoctor_dev_pw}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
       POSTGRES_DB: ${POSTGRES_DB:-datadoctor}
     volumes:
       - pgdata:/var/lib/postgresql/data
@@ -15,7 +17,12 @@ services:
       retries: 10
 
   redis:
+    mem_limit: 192m
+    cpus: 1.0
     image: redis:7-alpine
+    command: redis-server --appendonly yes
+    volumes:
+      - redisdata:/data
     restart: unless-stopped
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
@@ -24,40 +31,65 @@ services:
       retries: 10
 
   minio:
+    mem_limit: 384m
+    cpus: 1.0
     image: minio/minio:latest
     restart: unless-stopped
     command: server /data --console-address ":9001"
     environment:
       MINIO_ROOT_USER: ${MINIO_ROOT_USER:-datadoctor-minio}
-      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-datadoctor_minio_pw}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?Set MINIO_ROOT_PASSWORD}
     volumes:
       - miniodata:/data
     ports:
-      - "9000:9000"
-      - "9001:9001"
+      - "127.0.0.1:9000:9000"
+      - "127.0.0.1:9001:9001"
 
   api:
+    mem_limit: 1024m
+    cpus: 1.0
     build: ./backend
+    image: ${COMPOSE_PROJECT_NAME:-datadoctor}-backend:local
     restart: unless-stopped
     ports:
-      - "8000:8000"
-    environment:
-      ENVIRONMENT: production
-      SECRET_KEY: ${SECRET_KEY:-change-me-in-production}
-      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-datadoctor}:${POSTGRES_PASSWORD:-datadoctor_dev_pw}@postgres:5432/${POSTGRES_DB:-datadoctor}
+      - "127.0.0.1:8000:8000"
+    environment: &app-env
+      ENVIRONMENT: ${ENVIRONMENT:-development}
+      SECRET_KEY: ${SECRET_KEY:?Set SECRET_KEY}
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-datadoctor}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-datadoctor}
       STORAGE_BACKEND: s3
       S3_ENDPOINT_URL: http://minio:9000
       S3_ACCESS_KEY: ${MINIO_ROOT_USER:-datadoctor-minio}
-      S3_SECRET_KEY: ${MINIO_ROOT_PASSWORD:-datadoctor_minio_pw}
+      S3_SECRET_KEY: ${MINIO_ROOT_PASSWORD:?Set MINIO_ROOT_PASSWORD}
       S3_BUCKET_NAME: datadoctor-private
       USE_CELERY: "true"
       CELERY_BROKER_URL: redis://redis:6379/0
       CELERY_RESULT_BACKEND: redis://redis:6379/1
       CORS_ORIGINS: ${CORS_ORIGINS:-["http://localhost:3000"]}
+      SNAPSHOT_HISTORY_DAYS: ${SNAPSHOT_HISTORY_DAYS:-180}
       MAX_UPLOAD_MB: 25
-      LLM_PROVIDER: ${LLM_PROVIDER:-deterministic}
-      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
-      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      PLATFORM_OPERATORS: '${PLATFORM_OPERATORS:-[]}'
+      NOTIFICATION_HOOKS: '${NOTIFICATION_HOOKS:-{}}'
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-465}
+      SMTP_SENDER: ${SMTP_SENDER:-}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      HEALTH_WEIGHTS: '${HEALTH_WEIGHTS:-[35,20,20,15,10]}'
+      PLAN_OVERRIDES: '${PLAN_OVERRIDES:-{}}'
+      FILE_SOURCES: '${FILE_SOURCES:-{}}'
+      MONGO_SOURCES: '${MONGO_SOURCES:-{}}'
+      MYSQL_SOURCES: '${MYSQL_SOURCES:-{}}'
+      POSTGRES_SOURCES: '${POSTGRES_SOURCES:-{}}'
+      CONNECTOR_KEY: ${CONNECTOR_KEY:-}
+      MAX_DATASET_CELLS: ${MAX_DATASET_CELLS:-5000000}
+      GRACE_DAYS: ${GRACE_DAYS:-3}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/ready', timeout=4)"]
+      interval: 15s
+      timeout: 5s
+      retries: 8
+      start_period: 45s
     depends_on:
       postgres:
         condition: service_healthy
@@ -67,42 +99,74 @@ services:
         condition: service_started
 
   worker:
-    build: ./backend
+    mem_limit: 1280m
+    cpus: 1.0
+    image: ${COMPOSE_PROJECT_NAME:-datadoctor}-backend:local
     restart: unless-stopped
-    command: celery -A app.core.tasks.celery_app worker --loglevel=info --concurrency=2
-    environment:
-      ENVIRONMENT: production
-      SECRET_KEY: ${SECRET_KEY:-change-me-in-production}
-      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-datadoctor}:${POSTGRES_PASSWORD:-datadoctor_dev_pw}@postgres:5432/${POSTGRES_DB:-datadoctor}
-      STORAGE_BACKEND: s3
-      S3_ENDPOINT_URL: http://minio:9000
-      S3_ACCESS_KEY: ${MINIO_ROOT_USER:-datadoctor-minio}
-      S3_SECRET_KEY: ${MINIO_ROOT_PASSWORD:-datadoctor_minio_pw}
-      S3_BUCKET_NAME: datadoctor-private
-      USE_CELERY: "true"
-      CELERY_BROKER_URL: redis://redis:6379/0
-      CELERY_RESULT_BACKEND: redis://redis:6379/1
+    healthcheck:
+      test: ["CMD-SHELL", "celery -A app.core.tasks.celery_app inspect ping -d celery@$$HOSTNAME --timeout 5 | grep -q pong"]
+      interval: 45s
+      timeout: 15s
+      retries: 3
+    command: celery -A app.core.tasks.celery_app worker --loglevel=info --concurrency=1
+    environment: *app-env
     depends_on:
-      postgres:
+      api:
         condition: service_healthy
-      redis:
+
+  monitor:
+    init: true
+    mem_limit: 512m
+    cpus: 1.0
+    image: ${COMPOSE_PROJECT_NAME:-datadoctor}-backend:local
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import time,os; assert time.time()-os.stat('/tmp/dd-monitor').st_mtime < 120"]
+      interval: 30s
+      start_period: 40s
+    command: python -m app.monitor_worker
+    environment: *app-env
+    depends_on:
+      api:
         condition: service_healthy
-      minio:
-        condition: service_started
+
+  notifications:
+    init: true
+    mem_limit: 256m
+    cpus: 1.0
+    image: ${COMPOSE_PROJECT_NAME:-datadoctor}-backend:local
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import time,os; assert time.time()-os.stat('/tmp/dd-notify').st_mtime < 120"]
+      interval: 30s
+      start_period: 40s
+    command: python -m app.notification_worker
+    environment: *app-env
+    depends_on:
+      api:
+        condition: service_healthy
 
   web:
+    mem_limit: 384m
+    cpus: 1.0
     build:
       context: ./frontend
       args:
+        NEXT_PUBLIC_SITE_URL: ${NEXT_PUBLIC_SITE_URL:-http://localhost:3000}
         NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:8000}
     restart: unless-stopped
     ports:
-      - "3000:3000"
+      - "127.0.0.1:3000:3000"
     environment:
       NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:8000}
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/').then(r=>process.exit(r.ok?0:1))"]
+      interval: 30s
     depends_on:
-      - api
+      api:
+        condition: service_healthy
 
 volumes:
+  redisdata:
   pgdata:
   miniodata:

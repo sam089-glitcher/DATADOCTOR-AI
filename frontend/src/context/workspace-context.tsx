@@ -1,7 +1,7 @@
 'use client';
 
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
-import { api, getAuthToken, getStoredDatasetId, setAuthToken, setStoredDatasetId } from '@/lib/api';
+import { api, hasSession, getStoredDatasetId, setSignedIn, setStoredDatasetId } from '@/lib/api';
 
 interface WorkspaceContextValue {
   user: any | null;
@@ -12,7 +12,9 @@ interface WorkspaceContextValue {
   selectDataset: (id: string | null) => void;
   refreshDatasets: (preferId?: string) => Promise<void>;
   refreshUser: () => Promise<void>;
-  logout: () => void;
+  logout: () => Promise<void>;
+  scope: any;
+  loadError: string;
 }
 
 const WorkspaceContext = createContext<WorkspaceContextValue>({
@@ -24,10 +26,14 @@ const WorkspaceContext = createContext<WorkspaceContextValue>({
   selectDataset: () => {},
   refreshDatasets: async () => {},
   refreshUser: async () => {},
-  logout: () => {},
+  logout: async () => {},
+  scope: null,
+  loadError: "",
 });
 
 export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
+  const [scope, setScope] = useState<any>(null);
+  const [loadError, setLoadError] = useState("");
   const [user, setUser] = useState<any | null>(null);
   const [authLoading, setAuthLoading] = useState(true);
   const [datasets, setDatasets] = useState<any[]>([]);
@@ -39,7 +45,7 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const refreshDatasets = useCallback(async (preferId?: string) => {
-    if (!getAuthToken()) {
+    if (!hasSession()) {
       setDatasets([]);
       return;
     }
@@ -58,49 +64,70 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
         setStoredDatasetId(null);
       }
     } catch {
-      // handled by auth/caller
+      setLoadError("Datasets unavailable. Retry the workspace request.");
     }
   }, []);
 
   const refreshUser = useCallback(async () => {
-    const token = getAuthToken();
-    if (!token) {
+    setLoadError('');
+    if (!hasSession()) {
       setUser(null);
       setDatasets([]);
       setAuthLoading(false);
       return;
     }
     try {
-      const me = await api.me();
+      const [me, membership] = await Promise.all([api.me(), api.workspaces()]);
+      setScope(membership);
       setUser(me);
       await refreshDatasets();
-    } catch {
-      setAuthToken(null);
+    } catch (err) {
       setUser(null);
       setDatasets([]);
+      setScope(null);
+      if (hasSession()) setLoadError(err instanceof Error ? err.message : 'Workspace unavailable.');
     } finally {
       setAuthLoading(false);
     }
   }, [refreshDatasets]);
 
-  useEffect(() => {
-    refreshUser();
-  }, [refreshUser]);
-
-  const logout = useCallback(() => {
-    setAuthToken(null);
-    setStoredDatasetId(null);
+  const clear = useCallback(() => {
+    setSignedIn(false);
+    setScope(null);
     setUser(null);
     setDatasets([]);
     setActiveDatasetId(null);
+    setLoadError('');
   }, []);
+
+  useEffect(() => {
+    const changed = (e: StorageEvent) => {
+      if (e.key === 'dd_signed_in') window.location.reload();
+    };
+    window.addEventListener('dd-expired', clear);
+    window.addEventListener('storage', changed);
+    refreshUser();
+    return () => {
+      window.removeEventListener('dd-expired', clear);
+      window.removeEventListener('storage', changed);
+    };
+  }, [refreshUser, clear]);
+
+  const logout = useCallback(async () => {
+    try {
+      await api.logout();
+      clear();
+    } catch {
+      setLoadError('Could not close the session. Check the connection and retry.');
+    }
+  }, [clear]);
 
   const activeDataset = datasets.find((d) => d.id === activeDatasetId) || null;
 
   return (
     <WorkspaceContext.Provider
       value={{
-        user,
+        user, scope, loadError,
         authLoading,
         datasets,
         activeDataset,

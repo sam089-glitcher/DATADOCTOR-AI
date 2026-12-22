@@ -53,3 +53,61 @@ textarea {
 ::-webkit-scrollbar-thumb:hover {
   background: #9FA599;
 }
+
+[data-theme] :focus-visible, main :focus-visible {
+  outline: 3px solid #648f0c;
+  outline-offset: 3px;
+}
+[data-theme] main, [data-theme] header > div { min-width: 0; }
+[data-theme] :is(input, select, textarea) { max-width: 100%; }
+[data-theme="dark"] {
+  color-scheme: dark;
+  background-color: #101313;
+  color: #f3f6ed;
+}
+[data-theme="dark"] :is(.bg-white,.bg-canvas,.bg-subtle,header,select,textarea,input:not([type=checkbox],[type=radio])) {
+  background-color: #1c2122;
+  color: #f3f6ed;
+}
+[data-theme="dark"] :is(.bg-canvas,.bg-subtle) { background-color: #161b1c; }
+[data-theme="dark"] :is(.text-ink,.text-obsidian) { color: #f3f6ed; }
+[data-theme="dark"] :is(.text-muted,.text-gray-500,.text-slate-500,.text-gray-600) { color: #c3ccc7; }
+[data-theme="dark"] :is(.bg-limeAccent,.bg-amber-50,.bg-red-50,.bg-emerald-50,.bg-blue-50,.bg-green-50,.recharts-default-tooltip),
+[data-theme="dark"] :is(.bg-limeAccent,.bg-amber-50,.bg-red-50,.bg-emerald-50,.bg-blue-50,.bg-green-50) * { color: #151a15; }
+[data-theme="dark"] :is(.border,.border-t,.border-b,aside,header,tr,select,input) { border-color: #47514e; }
+[data-theme="dark"] .recharts-cartesian-axis-tick-value { fill: #d2ded8; }
+[data-theme="dark"] .text-red-800 { color: #ffb4ab; }
+[data-theme="dark"] .text-amber-900 { color: #ffdb92; }
+[data-theme="dark"] .text-green-800 { color: #bded82; }
+[data-theme="dark"] :is(button,a):hover { outline: 1px solid #b9e759; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+}
+
+:root {
+  --font-jakarta: 'Plus Jakarta Sans Variable';
+  --font-space: 'Space Grotesk Variable';
+}
+
+.recharts-responsive-container { min-width: 0; max-width: 100%; }
+.recharts-responsive-container .recharts-surface { overflow: hidden; }
+.recharts-responsive-container { overflow: clip; }
+.recharts-tooltip-wrapper { max-width: 100%; }
+.recharts-default-tooltip { white-space: normal !important; overflow-wrap: anywhere; }
+/* Allow chart and form columns to contract without clipping their contents. */
+[data-theme] main .grid > *, [data-theme] main .flex > :is(div,form) { min-width: 0; }
+[data-theme] main :is(h1,h2,h3,p,summary,button) { overflow-wrap: anywhere; }
+[data-theme] main table { font-variant-numeric: tabular-nums; }
+[data-theme] main :is(th,td) { line-height: 1.55; }
+[data-theme] main .rounded-3xl { border-radius: 0.85rem; }
+[data-theme] main .shadow-card { box-shadow: 0 1px 3px rgb(18 24 28 / 6%); }
+[data-theme="dark"] :focus-visible { outline-color: #a8ef34; }
+[data-theme="dark"] .recharts-bar-rectangle path[fill="#111214"] { fill: #a8ef34; }
+@media (max-width: 640px) {
+  [data-theme] main .text-xs { font-size: .8125rem; line-height: 1.45; }
+  [data-theme] main .flex.justify-between { flex-wrap: wrap; gap: .65rem; }
+  [data-theme] main :is(input,select,textarea) { font-size: 1rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; transition-duration: 0s !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; }
+}

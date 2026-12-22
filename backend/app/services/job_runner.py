@@ -1,4 +1,5 @@
 import math
+from fastapi import HTTPException
 from typing import Any, Callable
 from sqlalchemy.orm import Session
 
@@ -11,6 +12,7 @@ def _sanitize_json(obj: Any) -> Any:
     if isinstance(obj, list):
         return [_sanitize_json(v) for v in obj]
     return obj
+from app.models.tenancy import DatasetScope, Membership
 from app.core.storage import get_storage
 from app.models.entities import (
     AnalysisJob,
@@ -29,7 +31,7 @@ from app.services.profiling import profile_dataset
 
 
 def resolve_version(db: Session, dataset: Dataset, version_id: str | None = None) -> DatasetVersion:
-    vid = version_id or dataset.active_version_id
+    vid = version_id if version_id is not None else dataset.active_version_id
     version = None
     if vid:
         version = (
@@ -37,6 +39,8 @@ def resolve_version(db: Session, dataset: Dataset, version_id: str | None = None
             .filter(DatasetVersion.id == vid, DatasetVersion.dataset_id == dataset.id)
             .first()
         )
+    if not version and vid is not None:
+        raise HTTPException(404, "Dataset version not found.")
     if not version:
         version = (
             db.query(DatasetVersion)
@@ -65,13 +69,19 @@ def run_persisted_job(
     dataset = db.query(Dataset).filter(Dataset.id == job.dataset_id).first()
     if not dataset:
         raise ValueError("Dataset no longer exists.")
+    scope = db.get(DatasetScope, dataset.id)
+    member = db.get(Membership, (job.user_id, scope.workspace_id)) if scope else None
+    from app.services.plans import allow_job
+    if not member or member.role == "viewer" or not allow_job(db, scope.workspace_id, job.job_type, member.role):
+        raise PermissionError("Workspace access revoked.")
     df, version = load_dataset_df(db, dataset, job.version_id)
     cfg = job.config_json or {}
 
     if job.job_type in {"profile", "quality"}:
         progress_cb(30, "Computing statistical and quality indicators")
         prof = profile_dataset(df)
-        dataset.health_score = prof["quality_score"]
+        if dataset.active_version_id == version.id:
+            dataset.health_score = prof["quality_score"]
         res = AnalysisResult(
             dataset_id=dataset.id,
             version_id=version.id,
@@ -80,7 +90,7 @@ def run_persisted_job(
             result_json=prof,
         )
         db.add(res)
-        db.commit()
+        db.flush()
         db.refresh(res)
         return res.id, {"health_score": prof["quality_score"], "rows": prof["rows"], "columns": prof["columns_count"]}
 
@@ -100,7 +110,7 @@ def run_persisted_job(
             result_json=imb or {},
         )
         db.add(res)
-        db.commit()
+        db.flush()
         db.refresh(res)
         return res.id, {"ratio": (imb or {}).get("ratio"), "severity": (imb or {}).get("severity")}
 
@@ -121,12 +131,12 @@ def run_persisted_job(
             result_json=fair,
         )
         db.add(f_row)
-        db.commit()
+        db.flush()
         db.refresh(f_row)
         return f_row.id, {"sensitive_column": f_row.sensitive_column, "status": fair.get("status")}
 
     if job.job_type in {"train_baseline", "train_models"}:
-        progress_cb(12, "Preparing leakage-free train/validation/test splits")
+        progress_cb(12, "Preparing train, validation and test partitions")
         suite = run_model_training_suite(
             df=df,
             target_column=cfg["target_column"],
@@ -139,6 +149,8 @@ def run_persisted_job(
             test_size=float(cfg.get("test_size", 0.2)),
             val_size=float(cfg.get("val_size", 0.2)),
             random_state=int(cfg.get("random_seed", 42)),
+            split_strategy=cfg.get("split_strategy", "random"),
+            split_column=cfg.get("split_column"),
             progress_cb=progress_cb,
         )
         role = cfg.get("experiment_role", "baseline" if job.job_type == "train_baseline" else "optimized")
@@ -185,6 +197,8 @@ def run_persisted_job(
             db.add(mm)
             created_ids.append(exp.id)
 
+        if not created_ids:
+            raise ValueError("No models could be evaluated.")
         diag_summary = {
             "task_type": suite["task_type"],
             "target_column": suite["target_column"],
@@ -209,7 +223,7 @@ def run_persisted_job(
             result_json=_sanitize_json({**suite, "experiment_ids": created_ids}),
         )
         db.add(diag_res)
-        db.commit()
+        db.flush()
         db.refresh(diag_res)
         return (created_ids[0] if created_ids else diag_res.id), diag_summary
 

@@ -54,10 +54,12 @@ def train_baseline(
     db: Session = Depends(get_db),
 ):
     ds = get_owned_dataset(dataset_id, current_user, db)
-    col_names = {c["name"] for c in (ds.schema_json or [])}
+    version = resolve_version(db, ds, payload.version_id)
+    col_names = {c["name"] for c in (version.schema_json or [])}
+    if payload.split_strategy != "random" and payload.split_column not in col_names:
+        raise HTTPException(422, "Choose an available partition column.")
     if col_names and payload.target_column not in col_names:
         raise HTTPException(422, f"Target column '{payload.target_column}' does not exist.")
-    version = resolve_version(db, ds, payload.version_id)
     ds.default_target_column = payload.target_column
     ds.default_task_type = payload.task_type
 
@@ -93,7 +95,7 @@ def get_diagnostics(
     ds = get_owned_dataset(dataset_id, current_user, db)
     latest = (
         db.query(AnalysisResult)
-        .filter(AnalysisResult.dataset_id == ds.id, AnalysisResult.analysis_type == "diagnostics")
+        .filter(AnalysisResult.dataset_id == ds.id, AnalysisResult.version_id == ds.active_version_id, AnalysisResult.analysis_type == "diagnostics")
         .order_by(AnalysisResult.created_at.desc())
         .first()
     )
@@ -121,6 +123,8 @@ def train_models(
     ds = get_owned_dataset(dataset_id, current_user, db)
     version = resolve_version(db, ds, payload.version_id)
     version_cols = {c["name"] for c in (version.schema_json or [])}
+    if payload.split_strategy != "random" and payload.split_column not in version_cols:
+        raise HTTPException(422, "Choose an available partition column.")
     if version_cols and payload.target_column not in version_cols:
         raise HTTPException(422, f"Target column '{payload.target_column}' does not exist in selected dataset version.")
 

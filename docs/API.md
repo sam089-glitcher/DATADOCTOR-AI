@@ -1,6 +1,6 @@
 # DataDoctor AI — REST API Reference (`/api/v1`)
 
-All endpoints except `/health`, `/auth/register`, and `/auth/login` require `Authorization: Bearer <token>`. Full interactive OpenAPI documentation is available at `/docs` when running the API server.
+See [current auth, workspace and monitoring contracts](API_DOCUMENTATION.md). Browser authentication uses a session cookie. Programmatic clients can send a bearer token. Full interactive OpenAPI documentation is available at `/docs` when running the API server.
 
 ## Authentication & Settings
 - `POST /api/v1/auth/register` — Register user account (`email`, `full_name`, `password`) -> returns JWT + user profile.
@@ -48,3 +48,9 @@ All endpoints except `/health`, `/auth/register`, and `/auth/login` require `Aut
 - `GET /api/v1/jobs/{job_id}` — Full job payload.
 - `GET /api/v1/jobs/{job_id}/status` — Lightweight status & progress percentage.
 - `GET /api/v1/jobs/{job_id}/events` — Server-Sent Events progress stream (`text/event-stream`).
+
+## Prediction monitoring
+
+POST /api/v1/models/{experiment_id}/predictions with a session bearer token from login and X-Workspace-Id. Owner, administrator or data engineer with training access only. Supply a unique batch identifier of 1–64 letters, digits, underscores or hyphens, predictions (30–1,000 finite numbers), optional aligned labels and up to 12 aligned numeric features keyed by input column. For binary classification use probability of the second class and encode labels as 0/1. Regression uses numeric predictions and numeric labels. Multiclass probability vectors and retroactive labels are unsupported. The 500-batch experiment limit and the configured per-IP request limiter apply. Identical retries return duplicate=true. Changed content under the same ID returns 409.
+
+GET on the same path lists the latest 50 summaries with approximate Wasserstein distances based on 21 quantiles relative to the first batch. Each distance is in the original field units. Binary metrics include accuracy at 0.5, Brier loss and five calibration bins with empty bins omitted. Regression uses MAE and RMSE. Label provenance and representativeness remain the caller's responsibility. Distribution changes alone cannot establish degradation.

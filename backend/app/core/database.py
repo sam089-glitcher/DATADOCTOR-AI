@@ -11,6 +11,7 @@ def _make_engine(url: str):
             Path(db_path).parent.mkdir(parents=True, exist_ok=True)
         eng = create_engine(
             url,
+            hide_parameters=True,
             connect_args={"check_same_thread": False},
             pool_pre_ping=True,
         )
@@ -23,7 +24,7 @@ def _make_engine(url: str):
             cursor.close()
 
         return eng
-    return create_engine(url, pool_pre_ping=True, pool_size=10, max_overflow=20)
+    return create_engine(url, pool_pre_ping=True, hide_parameters=True, pool_size=4, max_overflow=4)
 
 
 engine = _make_engine(settings.database_url)
