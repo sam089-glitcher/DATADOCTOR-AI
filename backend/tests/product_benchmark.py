@@ -91,6 +91,10 @@ def run(case, root):
                     break
                 time.sleep(.25)
             assert job["status"]=="completed",job["status"]
+            from datetime import datetime
+            created, started, finished = (datetime.fromisoformat(job[k]) for k in ("created_at", "started_at", "completed_at"))
+            data["queue_s"]=round((started-created).total_seconds(),4)
+            data["analysis_s"]=round((finished-started).total_seconds(),4)
             data["job_s"]=round(time.perf_counter()-t,3)
             t=time.perf_counter()
             call("POST",path+"/reports",headers=h,json={"report_type":"quality","report_format":"pdf"})
@@ -102,9 +106,10 @@ def run(case, root):
                 return round(1000*(time.perf_counter()-t),2)
             data["dashboard_ms"]=dashboard(h)
             if case=="wide":
-                second=account(1)
-                with ThreadPoolExecutor(2) as pool:
-                    data["concurrent_ms"]=list(pool.map(dashboard,[h,second]))
+                others=[account(i) for i in range(1,4)]
+                with ThreadPoolExecutor(4) as pool:
+                    data["concurrent_ms"]=list(pool.map(dashboard,[h,*others]))
+            data["sql_bytes"]=sum(f.stat().st_size for f in root.glob("test.db*"))
             data["private_bytes"]=sum(f.stat().st_size for f in (root/"private").rglob("*") if f.is_file())
     finally:
         stop.set()

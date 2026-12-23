@@ -3,7 +3,7 @@ from datetime import timedelta, timezone
 from fastapi import HTTPException
 from sqlalchemy import func
 from app.models.entities import Dataset, DatasetVersion, Report, utcnow
-from app.models.tenancy import Workspace, DatasetScope
+from app.models.tenancy import Workspace, DatasetScope, Membership
 from app.models.monitoring import Monitor, Source
 from app.models.billing import Subscription, BillingEvent
 from app.core.config import settings
@@ -18,11 +18,21 @@ DEFAULTS = {
 }
 
 
+# Initial pilot caps are configurable. A seat counts once per organization.
+CAPS = {"trial": (20, 3, 5), "starter": (50, 1, 1), "professional": (200, 1, 1),
+        "business": (1000, 20, 50), "enterprise": (5000, 100, 500)}
+METERED = {"monitors", "training_jobs", "storage_mb", "sources", "members", "datasets", "workspaces"}
+
+
 def plan(name):
     limits = dict(zip(("price", "storage_mb", "monitors", "training_jobs", "teams", "rules"), DEFAULTS[name]))
-    limits.update(settings.plan_overrides.get(name, {}))
+    limits.update(zip(("datasets", "workspaces", "members"), CAPS[name]))
     limits["advanced_reports"] = name != "starter"
-    limits["sources"] = limits["monitors"]
+    limits.update(min_interval=15, history_days=settings.snapshot_history_days, trial_days=settings.trial_days)
+    limits.update(settings.plan_overrides.get(name, {}))
+    limits["history_days"] = min(limits["history_days"], settings.snapshot_history_days)
+    limits.setdefault("sources", limits["monitors"])
+    limits.setdefault("annual_price", limits["price"] * 10 if limits["price"] else None)
     return limits
 
 
@@ -47,6 +57,8 @@ def usage(db, sub):
     versions, unknown = db.query(func.coalesce(func.sum(size),0),func.count()-func.count(size)).filter(
         DatasetVersion.dataset_id.in_(ids), DatasetVersion.is_original.is_(False)).one()
     return {
+        "datasets": ids.count(), "workspaces": ws.count(),
+        "members": db.query(Membership.user_id).filter(Membership.workspace_id.in_(ws)).distinct().count(),
         "raw_bytes":raw, "stored_bytes":raw+reports+versions, "unmeasured_versions":unknown,
         "monitors": db.query(Monitor).filter(Monitor.workspace_id.in_(ws)).count(),
         "sources": db.query(Source).filter(Source.workspace_id.in_(ws)).count(),
@@ -55,9 +67,17 @@ def usage(db, sub):
     }
 
 
-def require(db, org, feature=None, extra_bytes=0):
+def history_days(db, org):
+    sub = db.get(Subscription, org)
+    return plan(sub.plan)["history_days"] if sub else settings.snapshot_history_days
+
+
+def require(db, org, feature=None, extra_bytes=0, member_id=None):
     query = db.query(Subscription).filter_by(organization_id=org)
-    if feature in {"monitors", "training_jobs", "storage_mb", "sources"}:
+    if feature in METERED:
+        if db.get_bind().dialect.name == "sqlite":
+            # SQLite ignores FOR UPDATE. Take its writer lock before recounting.
+            query.update({Subscription.plan: Subscription.plan}, synchronize_session=False)
         query = query.populate_existing().with_for_update()
     sub = query.first()
     if not sub or status(sub) == "expired":
@@ -65,12 +85,17 @@ def require(db, org, feature=None, extra_bytes=0):
     limits = plan(sub.plan)
     if feature and not limits.get(feature):
         raise HTTPException(402, "This feature is unavailable on the current plan.")
-    if feature in {"monitors", "training_jobs", "storage_mb", "sources"}:
+    if feature in METERED:
         used = usage(db, sub)
         if feature == "storage_mb":
             exceeded = used["stored_bytes"] + extra_bytes > limits["storage_mb"] * 1024**2
         else:
             exceeded = used[feature] >= limits[feature]
+        if feature == "members" and member_id:
+            existing = db.query(Membership).join(Workspace).filter(
+                Workspace.organization_id == org, Membership.user_id == member_id).first()
+            if existing:
+                exceeded = False
         if exceeded:
             raise HTTPException(402, "Organization usage limit reached. Review Subscription.")
     if feature == "training_jobs":
@@ -79,12 +104,12 @@ def require(db, org, feature=None, extra_bytes=0):
     return sub
 
 
-def can_scan(db, org, rules=False):
+def can_scan(db, org, rules=False, interval=0):
     sub = db.get(Subscription, org)
     if not sub or status(sub) == "expired":
         return False
     limits = plan(sub.plan)
-    if not limits["monitors"] or (rules and not limits["rules"]):
+    if 0 < interval < limits["min_interval"] or not limits["monitors"] or (rules and not limits["rules"]):
         return False
     counts = usage(db, sub)
     return all(counts[key] <= limits[key] for key in ("monitors", "sources"))
@@ -92,7 +117,7 @@ def can_scan(db, org, rules=False):
 
 def allow_job(db, workspace_id, kind, role):
     workspace = db.get(Workspace, workspace_id)
-    sub = db.get(Subscription, workspace.organization_id)
+    sub = db.get(Subscription, workspace.organization_id, populate_existing=True)
     if not sub or status(sub) == "expired":
         return False
     limits = plan(sub.plan)

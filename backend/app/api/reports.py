@@ -17,6 +17,7 @@ from app.models.entities import (
     new_id,
 )
 from app.schemas.reports import AssistantExplainRequest, GenerateReportRequest
+from app.services.lifecycle import visible_reports
 from app.services.assistant import generate_assistant_explanation
 from app.services.comparison import build_before_after_comparison, evaluation_data
 from app.services.fairness import analyze_fairness
@@ -226,7 +227,7 @@ def list_reports(
 ):
     ds = get_owned_dataset(dataset_id, current_user, db)
     rows = (
-        db.query(Report)
+        visible_reports(db.query(Report))
         .filter(Report.dataset_id == ds.id)
         .order_by(Report.created_at.desc())
         .all()
@@ -252,7 +253,7 @@ def download_report(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    rep = db.query(Report).join(DatasetScope, DatasetScope.dataset_id == Report.dataset_id).filter(Report.id == report_id, DatasetScope.workspace_id == current_user.workspace_id).first()
+    rep = visible_reports(db.query(Report)).join(DatasetScope, DatasetScope.dataset_id == Report.dataset_id).filter(Report.id == report_id, DatasetScope.workspace_id == current_user.workspace_id).first()
     if not rep:
         raise HTTPException(404, "Report not found.")
     storage = get_storage()

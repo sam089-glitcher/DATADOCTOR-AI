@@ -11,7 +11,7 @@ import { formatBytes } from '@/lib/utils';
 type Subscription = {
   id: string; plan: string; status: string; ends: string; period: string; limits: Limits;
   pending?: {plan:string;period:string}; warnings:string[];
-  usage: { stored_bytes: number; unmeasured_versions:number; raw_bytes: number; monitors: number; sources: number; training_jobs: number };
+  usage: { datasets:number; workspaces:number; members:number; stored_bytes: number; unmeasured_versions:number; raw_bytes: number; monitors: number; sources: number; training_jobs: number };
   history: { action: string; plan: string; period: string; at: string }[];
 };
 
@@ -59,6 +59,10 @@ export default function SubscriptionPage() {
               ['Measured storage', formatBytes(data.usage.stored_bytes) + ' / ' + data.limits.storage_mb + ' MiB'],
               ['Connections', data.usage.sources + ' / ' + data.limits.monitors],
               ['Monitors', data.usage.monitors + ' / ' + data.limits.monitors],
+              ['Datasets', data.usage.datasets + ' / ' + data.limits.datasets],
+              ['Workspaces', data.usage.workspaces + ' / ' + data.limits.workspaces],
+              ['Team seats', data.usage.members + ' / ' + data.limits.members],
+              ['Monitoring history', data.limits.monitors ? data.limits.history_days + ' days' : 'No monitoring'],
               ['Training jobs this term', data.usage.training_jobs + ' / ' + data.limits.training_jobs],
             ].map(([label, value]) => <div key={label}><dt className="text-xs text-muted">{label}</dt>
               <dd className="mt-1 text-base font-bold tabular-nums">{value}</dd></div>)}

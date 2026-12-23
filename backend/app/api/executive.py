@@ -15,7 +15,7 @@ from app.models.entities import Dataset, utcnow
 from app.models.monitoring import Monitor, Incident, Scan, Source
 from app.models.tenancy import Workspace, DatasetScope, Membership
 from app.services.job_runner import load_dataset_df
-from app.services.plans import as_utc, require
+from app.services.plans import as_utc, require, history_days
 
 router = APIRouter(prefix="/executive", tags=["reporting"])
 
@@ -29,7 +29,7 @@ def owner(user=Depends(get_current_user)):
 @router.get("")
 def report(days:int=Query(30,ge=1,le=180), user=Depends(owner), db:Session=Depends(get_db)):
     require(db, user.organization_id, "advanced_reports")
-    days = min(days,settings.snapshot_history_days)
+    days = min(days,history_days(db, user.organization_id))
     start = utcnow()-timedelta(days=days)
     ws = db.query(Workspace.id).join(Membership).filter(Workspace.organization_id==user.organization_id,
          Membership.user_id==user.id, Membership.role=="owner")

@@ -23,6 +23,9 @@ def subscription(user=Depends(get_current_user), db: Session = Depends(get_db)):
     pending = db.query(PlanRequest).filter_by(organization_id=user.organization_id, state="pending").first()
     limits, used = plan(sub.plan), usage(db, sub)
     warnings = [name for name, count, maximum in [
+        ("Workspaces",used["workspaces"],limits["workspaces"]),
+        ("Members",used["members"],limits["members"]),
+        ("Datasets",used["datasets"],limits["datasets"]),
         ("Storage",used["stored_bytes"],limits["storage_mb"]*1024**2),
         ("Training jobs",used["training_jobs"],limits["training_jobs"]),
         ("Connections",used["sources"],limits["sources"]), ("Monitors",used["monitors"],limits["monitors"])]

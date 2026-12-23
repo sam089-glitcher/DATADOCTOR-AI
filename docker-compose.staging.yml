@@ -1,0 +1,18 @@
+# Combine with the base and SeaweedFS files. Dedicated TLS gateway required.
+services:
+  api:
+    ports: !override ["127.0.0.1:18000:8000"]
+    environment:
+      ENVIRONMENT: production
+    command: ["uvicorn","app.main:app","--host","0.0.0.0","--port","8000","--no-access-log","--no-proxy-headers"]
+  worker:
+    environment:
+      ENVIRONMENT: production
+  monitor:
+    environment:
+      ENVIRONMENT: production
+  notifications:
+    environment:
+      ENVIRONMENT: production
+  web:
+    ports: !override ["127.0.0.1:13000:3000"]

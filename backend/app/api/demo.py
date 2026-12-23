@@ -78,3 +78,58 @@ def orders():
         if reference is None:
             reference = scan
     return snapshots
+
+
+@router.get("/demo/orders/report")
+def demonstration_report():
+    from fastapi.responses import Response
+    return Response(order_pdf(), media_type="application/pdf",
+                    headers={"Content-Disposition": 'attachment; filename="synthetic-order-investigation.pdf"'})
+
+
+@lru_cache(maxsize=1)
+def order_pdf():
+    from io import BytesIO
+    from reportlab.pdfgen.canvas import Canvas
+    from reportlab.lib.colors import HexColor
+    out = BytesIO()
+    pdf = Canvas(out, pagesize=(612, 792))
+    pdf.setTitle("DataDoctor AI | Synthetic order investigation")
+
+    def line(x, y, text, size=11, bold=False, color="#161A17"):
+        pdf.setFont("Helvetica-Bold" if bold else "Helvetica", size)
+        pdf.setFillColor(HexColor(color))
+        pdf.drawString(x, y, str(text))
+
+    pdf.setFillColor(HexColor("#111412"))
+    pdf.rect(0, 669, 612, 123, fill=1, stroke=0)
+    line(42, 749, "DATADOCTOR AI    /    SYNTHETIC DEMONSTRATION", 11, True, "#B4F72B")
+    line(42, 702, "Order import investigation", 25, True, "#FFFFFF")
+    scans = orders()
+    for i, row in enumerate(scans):
+        line(42, 619-i*27, row["name"], 12, True)
+        line(213, 619-i*27, row["incident"]["status"] if row["incident"] else "Baseline")
+        line(337, 619-i*27, f'{row["rows"]} rows')
+        line(433, 619-i*27, f'{row["quality"]}/100 quality')
+    line(42, 504, "Validation failures", 15, True)
+    for x, row in zip([210, 330, 450], scans):
+        line(x, 466, row["name"], 11, True)
+    for i, check in enumerate(scans[0]["checks"]):
+        y = 435 - i * 28
+        line(42, y, check["name"])
+        for x, row in zip([210, 330, 450], scans):
+            line(x, y, row["checks"][i]["failures"])
+    line(42, 343, "Investigation and recovery", 15, True)
+    for i, text in enumerate([
+        f'The second import contains {scans[1]["duplicates"]} exact replays. Check upstream join and retry logs.',
+        "Verify identifiers against the source by order key. Never invent a customer identity.",
+        "Reload only after confirming which rows are replays. Recheck both validation rules.",
+        "The corrected synthetic import matches the baseline order mapping.",
+    ]):
+        line(42, 309-i*22, text)
+    line(42, 168, "How to read the score", 13, True)
+    line(42, 143, "Scan quality = 100 x fraction of filled cells x fraction of nonduplicate records.", 10)
+    line(42, 125, "Rules are evaluated separately. The score alone cannot establish business correctness.", 10)
+    line(42, 60, "FICTIONAL DATA    /    NO CUSTOMER RECORDS    /    1 OF 1", 9, True)
+    pdf.save()
+    return out.getvalue()

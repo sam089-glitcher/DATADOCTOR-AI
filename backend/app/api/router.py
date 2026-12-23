@@ -19,7 +19,7 @@ def readiness():
         with engine.connect() as db:
             db.execute(text("SELECT organization_id FROM subscriptions LIMIT 1"))
             if settings.environment == "production":
-                if db.scalar(text("SELECT version_num FROM alembic_version")) != "0010_operations":
+                if db.scalar(text("SELECT version_num FROM alembic_version")) != "0011_lifecycle":
                     raise RuntimeError("Migration pending")
         if settings.use_celery:
             from redis import Redis

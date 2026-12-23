@@ -7,6 +7,7 @@ from app.billing_admin import ManualProvider
 from app.core.config import settings
 from app.core.database import get_db
 from app.core.security import get_current_user, verify_password
+from app.models.lifecycle import PendingRemoval, ClosureRequest
 from app.models.operations import OperatorEvent
 from app.models.tenancy import Organization
 from app.models.accounts import AccountControl
@@ -43,7 +44,10 @@ def overview(offset:int=Query(0,ge=0), user=Depends(operator), db: Session = Dep
     rows = db.query(Organization,Subscription).join(Subscription,Subscription.organization_id==Organization.id).order_by(
         Organization.created_at.desc(),Organization.id).offset(offset).limit(26).all()
     deletion = db.query(AccountControl).filter(AccountControl.deletion_requested_at.isnot(None))
-    return {"health":health,"api_errors":dict(errors),"organizations":db.query(Organization).count(),"more":len(rows)>25,
+    return {"pending_cleanup":db.query(PendingRemoval).count(),
+            "closures":[{"organization_id": c.organization_id, "at": c.requested_at}
+                        for c in db.query(ClosureRequest).order_by(ClosureRequest.requested_at).limit(100)],
+            "health":health,"api_errors":dict(errors),"organizations":db.query(Organization).count(),"more":len(rows)>25,
             "jobs":dict(db.query(AnalysisJob.status,func.count()).group_by(AnalysisJob.status).all()),
             "failed_jobs":[{"id":j,"kind":k,"at":at} for j,k,at in db.query(AnalysisJob.id, AnalysisJob.job_type,
                  AnalysisJob.completed_at).filter_by(status="failed").order_by(AnalysisJob.created_at.desc()).limit(20)],

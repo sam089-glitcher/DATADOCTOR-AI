@@ -40,11 +40,20 @@ export default function DashboardPage() {
   const [jobs, setJobs] = useState<any[]>([]);
   const [models, setModels] = useState<any[]>([]);
 
-  const [summary, setSummary] = useState<{progress:Progress; enabled:number; scheduled:number; open:number; critical:number; unacknowledged:number}>();
+  const [summary, setSummary] = useState<{progress:Progress; sources:number; failed_scans:number; awaiting_scan:number; enabled:number; scheduled:number; open:number; critical:number; unacknowledged:number}>();
   const [failed, setFailed] = useState(false);
+  const [actionError,setActionError]=useState('');
+  const [sub,setSub]=useState<any>();
+  useEffect(()=>{
+    let current=true;
+    if(scope) apiFetch('/subscription').then(r=>{if(current)setSub(r);}).catch(()=>{if(current)setSub(null);});
+    return ()=>{current=false;};
+  },[scope]);
   const [modelError, setModelError] = useState(false);
   function loadOverview() {
     setFailed(false);
+    setSummary(undefined);
+    setJobs([]);
     Promise.all([api.listJobs(), apiFetch('/monitoring/summary')])
       .then(([activity, checks]) => { setJobs(activity); setSummary(checks); })
       .catch(() => setFailed(true));
@@ -93,15 +102,22 @@ export default function DashboardPage() {
           <section className="flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-obsidian px-6 py-5 text-white">
             <div className="space-y-1">
               <h2 className="font-display text-lg font-bold">{summary.open ? summary.open + (summary.open === 1 ? ' open incident' : ' open incidents') :
+                summary.failed_scans ? 'Latest scan failed' : summary.awaiting_scan ? 'Waiting for first scan' :
                 summary.enabled ? 'No open incidents' : 'Monitor a data source'}</h2>
               <p className="text-sm text-slate-300">{summary.open || summary.enabled ?
                 summary.critical + ' critical · ' + summary.unacknowledged + ' awaiting review · ' + summary.scheduled + ' scheduled monitors' :
                 'Connect a read-only source to establish a baseline and track changes.'}</p>
+              <p className="text-sm text-slate-300">{summary.sources} connected · {summary.failed_scans} failed latest scans · {summary.awaiting_scan} awaiting first scan</p>
             </div>
             <Link href="/monitoring" className="inline-flex items-center gap-2 rounded-full bg-limeAccent px-4 py-2 text-sm font-bold text-obsidian">
               {summary.open ? 'Review incidents' : 'Open monitoring'}<ArrowRight size={15}/>
             </Link>
           </section>}
+        <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+          <Link className="font-semibold underline" href="/subscription">{sub ? 'Organization · '+sub.plan+' · '+sub.status+' · '+formatBytes(sub.usage.stored_bytes)+' of '+sub.limits.storage_mb+' MiB' : 'View organization usage'}</Link>
+          {sub?.warnings.length>0 && <span role="status">Review usage · {sub.warnings.join(', ')}</span>}
+          <Link className="font-semibold underline" href="/time-machine">Compare scan history</Link>
+        </div>
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
           <StatCard label="Managed Datasets" value={datasets.length} sub={`${totalRows.toLocaleString()} total rows indexed`} icon={Database} tone="primary" />
           <StatCard label="Average Health Score" value={avgHealth === '—' ? '—' : `${avgHealth}/100`} sub="Mean of scored datasets" icon={HeartPulse} tone="success" />
@@ -213,7 +229,8 @@ export default function DashboardPage() {
                   <CardDescription>Background worker status across profiling and model runs</CardDescription>
                 </CardHeader>
                 <CardContent>
-                  {jobs.length === 0 ? (
+                  {actionError && <p role="alert">{actionError}</p>}
+                  {failed ? <p role="status">Activity unavailable</p> : !summary ? <p role="status">Loading activity…</p> : jobs.length === 0 ? (
                     <p className="py-12 text-center text-xs text-muted">
                       No background training jobs yet. Launch baseline training from ML Diagnostics.
                     </p>
@@ -241,7 +258,14 @@ export default function DashboardPage() {
                             </div>
                             <p className="mt-0.5 truncate text-[11px] text-muted">{job.stage_message || formatDate(job.created_at)}</p>
                           </div>
-                          <Clock className="h-4 w-4 shrink-0 text-muted" />
+                          {['owner','administrator'].includes(scope?.role) && ['pending','running'].includes(job.status) ?
+                            <button className="text-xs font-semibold underline" onClick={async()=>{
+                              if(!confirm('Cancel this job and discard unfinished results? Compute already used still counts.'))return;
+                              setActionError('');
+                              try{await apiFetch('/jobs/'+job.id+'/cancel',{method:'POST'});}
+                              catch(e){setActionError((e as Error).message);}
+                              loadOverview();
+                            }}>Cancel</button> : <Clock className="h-4 w-4 shrink-0 text-muted" />}
                         </div>
                       ))}
                     </div>

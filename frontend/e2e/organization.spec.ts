@@ -171,6 +171,9 @@ test('synthetic demo computes diagnostics and recovery at phone width', async ({
   await expect(page.getByText('8 repeated orders')).toBeVisible();
   await page.getByRole('button',{name:'Inspect corrected import'}).click();
   await expect(page.getByText('Incident resolved',{exact:true})).toBeVisible();
+  const pdf=page.waitForEvent('download');
+  await page.getByRole('button',{name:'Download investigation PDF'}).click();
+  expect((await pdf).suggestedFilename()).toBe('synthetic-order-investigation.pdf');
   await page.getByRole('button',{name:'Reset demo'}).click();
   await expect(page.getByRole('button',{name:'Simulate import fault'})).toBeVisible();
   await page.getByRole('button',{name:'Explore delivery ML'}).click();
@@ -201,6 +204,13 @@ test('trial owner can revisit setup, invite a viewer, and withdraw an annual req
     await guest.goto('/team');
     await expect(guest.getByText('viewer',{exact:true}).first()).toBeVisible();
     await expect(guest.getByRole('button',{name:'Generate invitation'})).toHaveCount(0);
+    await page.reload();
+    const role=page.getByRole('combobox',{name:/Change role for/});
+    page.once('dialog',dialog=>dialog.accept());
+    await role.selectOption('analyst');
+    await expect(role).toHaveValue('analyst');
+    await guest.reload();
+    await expect(guest.getByText('analyst',{exact:true}).first()).toBeVisible();
     await page.goto('/subscription');
     await page.getByRole('combobox',{name:'Plan',exact:true}).selectOption('business');
     await page.getByRole('combobox',{name:'Term',exact:true}).selectOption('annual');

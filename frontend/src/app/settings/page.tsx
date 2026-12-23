@@ -30,7 +30,7 @@ const retentionSchema = z.object({
 type RetentionFormValues = z.infer<typeof retentionSchema>;
 
 export default function SettingsPage() {
-  const { user, datasets, activeDatasetId, selectDataset, refreshDatasets, refreshUser } = useWorkspace();
+  const { user, scope, datasets, activeDatasetId, selectDataset, refreshDatasets, refreshUser } = useWorkspace();
   const [apiHealth, setApiHealth] = useState<string>('Checking...');
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
@@ -70,12 +70,12 @@ export default function SettingsPage() {
     setMessage('');
     try {
       if (!window.confirm("Permanently delete " + name + " and all its versions and reports?")) return;
-      await api.deleteDataset(id);
+      const result = await api.deleteDataset(id);
       if (activeDatasetId === id) {
         selectDataset(null);
       }
       await refreshDatasets();
-      setMessage(`Deleted dataset "${name}" and all associated private files and reports.`);
+      setMessage(result.cleanup_pending ? 'Dataset removed. Private file cleanup is still pending.' : 'Dataset, versions and reports deleted from active storage.');
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not delete dataset.');
     }
@@ -112,9 +112,10 @@ export default function SettingsPage() {
               </div>
 
               {user && <AccountControls/>}
+              <p className="text-sm text-muted">This sets a review date on future uploads. Files stay available until an administrator deletes them.</p>
               <form onSubmit={form.handleSubmit(saveRetention)} className="flex flex-wrap items-end gap-3">
                 <div className="min-w-[180px] flex-1">
-                  <Label htmlFor="ret-days">Retention Window (Days)</Label>
+                  <Label htmlFor="ret-days">Review new uploads after (days)</Label>
                   <Input id="ret-days" type="number" {...form.register('retention_days')} />
                   {form.formState.errors.retention_days && (
                     <p className="mt-1 text-xs text-red-600">{form.formState.errors.retention_days.message}</p>
@@ -194,13 +195,13 @@ export default function SettingsPage() {
                           >
                             {ds.id === activeDatasetId ? 'Active' : 'Activate'}
                           </Button>
-                          <Button
+                          {['owner','administrator'].includes(scope?.role) && <Button
                             size="sm"
                             variant="danger"
                             onClick={() => handleDeleteDataset(ds.id, ds.name)}
                           >
                             <Trash2 className="h-3.5 w-3.5" /> Delete
-                          </Button>
+                          </Button>}
                         </div>
                       </td>
                     </tr>

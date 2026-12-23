@@ -86,6 +86,7 @@ async def upload_dataset(
         raise HTTPException(422, f"Sensitive column '{sensitive_column}' was not found in dataset.")
 
     from app.services.plans import require
+    require(db, current_user.organization_id, "datasets")
     require(db, current_user.organization_id, "storage_mb", len(content))
 
     # Duplicate content detection scoped to the selected workspace
@@ -320,14 +321,23 @@ def delete_dataset(
     db: Session = Depends(get_db),
 ):
     ds = get_owned_dataset(dataset_id, current_user, db)
-    storage = get_storage()
-    audit(db, current_user, "Dataset deleted", ds.id)
+    from app.services.lifecycle import commit_removal
+    from app.models.entities import AnalysisJob
+    if current_user.role not in {"owner", "administrator"}:
+        raise HTTPException(403, "Only a workspace administrator can delete a dataset.")
+    # Block concurrent foreign key inserts before collecting all referenced objects.
+    ds = db.query(Dataset).filter_by(id=ds.id).with_for_update().first()
+    if not ds:
+        raise HTTPException(404, "Dataset not found.")
+    if db.query(AnalysisJob.id).filter(AnalysisJob.dataset_id == dataset_id,
+                                      AnalysisJob.status.in_(["pending", "running"])).first():
+        raise HTTPException(409, "Wait for active jobs to finish before deleting this dataset.")
+    keys = {ds.raw_storage_key, *(report.storage_key for report in ds.reports)}
     for version in ds.versions:
-        storage.delete(version.storage_key)
+        keys.add(version.storage_key)
         if not version.is_original:
-            storage.delete(version.storage_key + ".meta.json")
-    for report in ds.reports:
-        storage.delete(report.storage_key)
+            keys.add(version.storage_key + ".meta.json")
+    audit(db, current_user, "Dataset deleted", ds.id)
     db.delete(ds)
-    db.commit()
-    return {"deleted": True, "dataset_id": dataset_id}
+    pending = commit_removal(db, keys)
+    return {"deleted": True, "dataset_id": dataset_id, "cleanup_pending": pending}

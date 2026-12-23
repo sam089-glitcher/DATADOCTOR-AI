@@ -631,15 +631,15 @@ export default function LandingPage() {
       <section className="mx-auto max-w-7xl space-y-6 px-4 py-14 md:px-8" id="plans">
         <h2 className="font-display text-3xl font-bold tracking-tight">Plans for your data team</h2>
         <PlanList />
-        <p className="text-sm text-muted">Monthly prices in INR. Administrators manage monthly and annual access. No online checkout.</p>
+        <p className="text-sm text-muted">Monthly and annual prices in INR. Administrators manage monthly and annual access. No online checkout.</p>
         <div className="grid gap-8 border-t pt-8 md:grid-cols-2">
           <div>
             <h2 className="mb-3 font-display text-2xl font-bold">What changed in your database?</h2>
-            <p className="text-sm leading-relaxed text-muted">Schedule a read-only check on an approved PostgreSQL table. Compare each scan with a baseline to spot schema changes, missing values and distribution shifts. Data Autopsy shows the evidence behind each incident and suggests what to check next.</p>
+            <p className="text-sm leading-relaxed text-muted">Schedule checks on approved PostgreSQL, MySQL, MongoDB or file sources. Compare each scan with a baseline to spot schema changes, missing values and distribution shifts. Data Autopsy shows the evidence behind each incident and suggests what to check next.</p>
           </div>
           <div className="space-y-4 text-sm">
             <details><summary className="cursor-pointer font-bold">Does a scan change my table?</summary>
-              <p className="mt-2">Scans use a read-only transaction. They count rows and check a limited sample. Sampled checks can miss changes outside that sample.</p></details>
+              <p className="mt-2">Scans use read-only access. They count rows and check a limited sample. Sampled checks can miss changes outside that sample.</p></details>
             <details><summary className="cursor-pointer font-bold">Can my database stay on a private network?</summary>
               <p className="mt-2">Yes. Run the API and monitoring worker within your network and approve a dedicated reader for your workspace.</p></details>
             <details><summary className="cursor-pointer font-bold">Can I undo a dataset optimization?</summary>
@@ -657,7 +657,7 @@ export default function LandingPage() {
               <span className="text-limeAccent">Dataset.</span>
             </h2>
             <p className="mt-1.5 text-xs text-slate-300">
-              Try DataDoctor for 14 days. No payment details required.
+              Start your DataDoctor trial. No payment details required.
             </p>
           </div>
           <Link href={user ? '/upload' : '/auth?mode=register'} className={buttonVariants({variant:"lime",size:"lg"})}>

@@ -6,8 +6,10 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, EmailStr, Field, ConfigDict
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
+from app.core.config import settings
 from app.core.database import get_db
 from app.core.security import get_current_user
+from app.models.lifecycle import ClosureRequest
 from app.models.billing import Subscription, BillingEvent
 from app.services.plans import require, as_utc
 from app.models.entities import User, utcnow
@@ -42,7 +44,7 @@ def provision(db, user, name="Personal", personal=False):
     db.flush()
     # Additional organizations share the initial trial window, so creation cannot reset it.
     start = utcnow() if personal else as_utc(db.get(Organization, user.id).created_at)
-    db.add(Subscription(organization_id=org.id, starts=start, ends=start + timedelta(days=14)))
+    db.add(Subscription(organization_id=org.id, starts=start, ends=start + timedelta(days=settings.trial_days)))
     db.add(BillingEvent(organization_id=org.id, action="Trial provisioned", plan="trial", period="trial"))
     ws = Workspace(id=ident, organization_id=org.id, name="Main")
     db.add(ws)
@@ -61,8 +63,8 @@ def workspaces(user=Depends(get_current_user), db: Session = Depends(get_db)):
     members = (db.query(User.id, User.full_name, Membership.role).join(Membership, User.id == Membership.user_id)
                .filter(Membership.workspace_id == user.workspace_id))
     events = db.query(Audit).filter_by(workspace_id=user.workspace_id).order_by(Audit.created_at.desc()).limit(30)
-    from app.core.config import settings
-    return {"operator": user.id in settings.platform_operators and user.workspace_id == user.id, "active": user.workspace_id, "role": user.role,
+    return {"closure_requested": user.role == "owner" and db.get(ClosureRequest, user.organization_id) is not None,
+            "operator": user.id in settings.platform_operators and user.workspace_id == user.id, "active": user.workspace_id, "role": user.role,
             "items": [{"id": w.id, "name": w.name, "organization": o.name, "organization_id": o.id,
                        "role": m.role} for w, o, m in rows],
             "members": [dict(r._mapping) for r in members],
@@ -81,6 +83,7 @@ def workspace(body: Name, user=Depends(get_current_user), db: Session = Depends(
     if user.role != "owner":
         raise HTTPException(403, "Only the organization owner can create workspaces.")
     require(db, user.organization_id, "teams")
+    require(db, user.organization_id, "workspaces")
     ws = Workspace(organization_id=user.organization_id, name=body.name)
     db.add(ws)
     try:
@@ -114,10 +117,11 @@ def join(body: Acceptance, user=Depends(get_current_user), db: Session = Depends
     if not inv:
         raise HTTPException(404, "Invitation invalid, expired or for a different account.")
     issuer = db.get(Membership, (inv.issuer_id, inv.workspace_id))
-    if not issuer or issuer.role not in ("owner", "administrator"):
+    if not issuer or issuer.role not in ("owner", "administrator") or (inv.role == "administrator" and issuer.role != "owner"):
         raise HTTPException(403, "Invitation is no longer active.")
     ident = inv.workspace_id
     require(db, db.get(Workspace, ident).organization_id, "teams")
+    require(db, db.get(Workspace, ident).organization_id, "members", member_id=user.id)
     if db.get(Membership, (user.id, ident)):
         raise HTTPException(409, "You are already a member.")
     db.add(Membership(workspace_id=ident, user_id=user.id, role=inv.role))
@@ -138,3 +142,46 @@ def remove(member_id: str, user=Depends(get_current_user), db: Session = Depends
     audit(db, user, "Member removed", member_id)
     db.commit()
     return {"removed": True}
+
+
+class Closure(BaseModel):
+    organization_id: str
+    request: bool
+
+
+@router.post("/organizations/closure")
+def closure(body: Closure, user=Depends(get_current_user), db: Session = Depends(get_db)):
+    if user.role != "owner" or user.organization_id != body.organization_id:
+        raise HTTPException(403, "Confirm the selected organization as its owner.")
+    if user.id == user.organization_id:
+        raise HTTPException(409, "Use account deletion for a personal workspace.")
+    db.query(Organization).filter_by(id=user.organization_id, owner_id=user.id).with_for_update().one()
+    prior = db.get(ClosureRequest, user.organization_id)
+    if body.request and not prior:
+        db.add(ClosureRequest(organization_id=user.organization_id, requested_by=user.id))
+        audit(db, user, "Organization deletion requested", user.organization_id)
+    elif not body.request and prior:
+        db.delete(prior)
+        audit(db, user, "Organization deletion withdrawn", user.organization_id)
+    db.commit()
+    return {"closure_requested": body.request}
+
+
+class RoleChange(BaseModel):
+    role: Literal["administrator", "data_engineer", "analyst", "viewer"]
+
+
+@router.patch("/workspaces/members/{member_id}")
+def change_role(member_id: str, body: RoleChange, user=Depends(get_current_user), db: Session = Depends(get_db)):
+    if user.role != "owner":
+        raise HTTPException(403, "Only owners can change member roles.")
+    member = db.query(Membership).filter_by(user_id=member_id, workspace_id=user.workspace_id).with_for_update().first()
+    if not member or member.role == "owner":
+        raise HTTPException(404, "Changeable member not found.")
+    if member.role != body.role:
+        require(db, user.organization_id, "teams")
+        db.query(Invitation).filter_by(workspace_id=user.workspace_id, issuer_id=member_id).delete()
+        audit(db, user, f"Role {member.role} to {body.role}", member_id)
+        member.role = body.role
+        db.commit()
+    return {"role": body.role}

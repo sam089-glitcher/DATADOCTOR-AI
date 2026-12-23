@@ -2,6 +2,12 @@ node_modules/
 .next/
 .env
 .env.local
+.env.staging
+.env.production
+.env.*.local
+*.dump
+*.backup
+.release-private/
 .venv/
 __pycache__/
 *.pyc

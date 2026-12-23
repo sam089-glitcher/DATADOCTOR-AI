@@ -81,7 +81,7 @@ export async function apiFetch<T = any>(path: string, init: RequestInit = {}): P
   return resp as unknown as T;
 }
 
-async function apiDownload(path: string, fallbackFilename: string): Promise<void> {
+export async function apiDownload(path: string, fallbackFilename: string): Promise<void> {
   const headers = requestHeaders();
   const resp = await fetch(`${API_BASE}/api/v1${path}`, { headers, credentials: 'include', cache: 'no-store' });
   if (!resp.ok) {
@@ -148,7 +148,7 @@ export const api = {
     if (version_id) q.set('version_id', version_id);
     return apiDownload(`/datasets/${id}/download?${q.toString()}`, `dataset.${format}`);
   },
-  deleteDataset: (id: string) => apiFetch(`/datasets/${id}`, { method: 'DELETE' }),
+  deleteDataset: (id: string) => apiFetch<{cleanup_pending:number}>(`/datasets/${id}`, { method: 'DELETE' }),
 
   // Profiling & Quality
   getProfile: (id: string, version_id?: string) => {

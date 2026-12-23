@@ -1,0 +1,51 @@
+name: Manual release checks
+on:
+  workflow_dispatch:
+    inputs:
+      containers:
+        description: Build service images and exercise browser journeys
+        type: boolean
+        default: false
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      NEXT_TELEMETRY_DISABLED: '1'
+      OMP_NUM_THREADS: '1'
+      OPENBLAS_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - working-directory: backend
+        run: |
+          python -m pip install -r requirements.txt
+          python -m pytest -q --tb=short
+      - working-directory: frontend
+        run: |
+          npm ci
+          npm run lint
+          npm test
+          npm run build
+          npx tsc --noEmit
+      - if: inputs.containers
+        run: |
+          python scripts/prepare-test.py ci
+          dir=backend/.pytest_cache/ci
+          stack=(docker compose -p ddci --env-file "$dir/test.env" -f docker-compose.yml -f compose.seaweed.yml -f "$dir/compose.yml")
+          docker build -t ddci-backend:local backend
+          "${stack[@]}" build web
+          "${stack[@]}" up --no-build -d --wait --wait-timeout 240
+          "${stack[@]}" exec -T api alembic check
+          cd frontend
+          npx playwright install --with-deps chromium
+          DD_FILE_DEMO=1 PLAYWRIGHT_CHANNEL=chromium PLAYWRIGHT_BASE_URL=http://localhost:13274 npm run test:e2e -- --timeout=240000

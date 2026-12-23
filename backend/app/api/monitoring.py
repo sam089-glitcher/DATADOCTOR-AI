@@ -5,6 +5,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, ConfigDict, Field, SecretStr, model_validator
 from sqlalchemy.orm import Session
 from sqlalchemy import String, cast
+from app.services.lifecycle import visible_reports
 from app.services.observations import compare
 from sqlalchemy.exc import IntegrityError
 from app.api.workspaces import audit
@@ -14,7 +15,7 @@ from app.core.security import get_current_user
 from app.models.entities import utcnow
 from app.models.contracts import RuleVersion
 from app.models.monitoring import Source, Monitor, Scan, Incident
-from app.services.plans import require, can_scan
+from app.services.plans import require, can_scan, history_days, plan
 from app.services.postgres_source import credentials
 from app.services.sources import catalog, endpoints
 
@@ -111,9 +112,14 @@ def summary(user=Depends(get_current_user), db: Session = Depends(get_db)):
                      or db.query(Scan.id).join(Monitor).filter(Monitor.workspace_id == user.workspace_id,
                                                                Scan.status == "success").first() is not None,
         "rule": any(rule.get("active", True) for rules, in active.with_entities(Monitor.rules) for rule in rules),
-        "report": db.query(Report.id).filter(Report.dataset_id.in_(ids)).first() is not None,
+        "report": visible_reports(db.query(Report.id)).filter(Report.dataset_id.in_(ids)).first() is not None,
     }
-    return {"progress": progress, "enabled": active.count(), "scheduled": active.filter(Monitor.interval > 0).count(),
+    latest_status = (db.query(Scan.status).filter(Scan.monitor_id == Monitor.id)
+                     .order_by(Scan.created_at.desc(), Scan.id.desc()).limit(1).correlate(Monitor).scalar_subquery())
+    return {"sources": db.query(Source).filter_by(workspace_id=user.workspace_id).count(),
+            "awaiting_scan": active.filter(latest_status.is_(None)).count(),
+            "failed_scans": active.filter(latest_status == "failed").count(),
+            "progress": progress, "enabled": active.count(), "scheduled": active.filter(Monitor.interval > 0).count(),
             "open": len(incidents), "unacknowledged": sum(i.acknowledged_by is None for i in incidents),
             "critical": sum(any(f["severity"] == "critical" for f in i.evidence["findings"]) for i in incidents)}
 
@@ -123,8 +129,9 @@ def overview(user=Depends(get_current_user), db: Session = Depends(get_db)):
     sources = db.query(Source).filter_by(workspace_id=user.workspace_id).all()
     monitors = db.query(Monitor).filter_by(workspace_id=user.workspace_id).all()
     items = []
+    window_start = cutoff(db, user)
     for m in monitors:
-        scans = db.query(Scan).filter_by(monitor_id=m.id).filter(Scan.created_at >= cutoff()).order_by(Scan.created_at.desc()).limit(30).all()
+        scans = db.query(Scan).filter_by(monitor_id=m.id).filter(Scan.created_at >= window_start).order_by(Scan.created_at.desc()).limit(30).all()
         incidents = db.query(Incident).filter_by(monitor_id=m.id).order_by(Incident.first_seen.desc()).limit(20)
         items.append({"id": m.id, "source_id": m.source_id, "relation": m.relation, "mode": m.mode,
                       "interval": m.interval, "row_limit": m.row_limit, "threshold": m.threshold, "rules": m.rules,
@@ -171,15 +178,15 @@ def autopsy(key: str, user=Depends(get_current_user), db: Session = Depends(get_
             "scope": "Exact count within the configured scan scope. Other checks use bounded rows and supported fields. Causes are hypotheses."}
 
 
-def cutoff():
-    return utcnow() - timedelta(days=settings.snapshot_history_days)
+def cutoff(db, user):
+    return utcnow() - timedelta(days=history_days(db, user.organization_id))
 
 
 @router.get("/monitors/{key}/forecast")
 def projection(key: str, user=Depends(get_current_user), db: Session = Depends(get_db)):
     from app.services.forecast import forecast
     scoped(db, Monitor, key, user)
-    rows = db.query(Scan).filter(Scan.monitor_id == key, Scan.created_at >= cutoff()).order_by(
+    rows = db.query(Scan).filter(Scan.monitor_id == key, Scan.created_at >= cutoff(db, user)).order_by(
         Scan.created_at.desc()).limit(60).all()
     return forecast(rows[::-1])
 
@@ -190,14 +197,14 @@ def timeline(key: str, start: date | None = None, end: date | None = None, offse
     scoped(db, Monitor, key, user)
     if start and end and start > end:
         raise HTTPException(422, "The end date must be on or after the start date.")
-    query = db.query(Scan).filter(Scan.monitor_id == key, Scan.created_at >= cutoff())
+    query = db.query(Scan).filter(Scan.monitor_id == key, Scan.created_at >= cutoff(db, user))
     if start:
         query = query.filter(Scan.created_at >= datetime.combine(start, time.min, timezone.utc))
     if end:
         query = query.filter(Scan.created_at <= datetime.combine(end, time.max, timezone.utc))
     first = query.filter(cast(Scan.changes, String) != "[]").order_by(Scan.created_at, Scan.id).first()
     scans = query.order_by(Scan.created_at.desc(), Scan.id).offset(offset).limit(51).all()
-    return {"first_anomaly": snapshot_info(first), "days": settings.snapshot_history_days, "more": len(scans) > 50,
+    return {"first_anomaly": snapshot_info(first), "days": history_days(db, user.organization_id), "more": len(scans) > 50,
             "items": [{**snapshot_info(s), "findings": len(s.changes),
                        "critical": any(f["severity"] == "critical" for f in s.changes),
                        "failed_rules": sum(r["failures"] != 0 for r in s.summary.get("results", []))}
@@ -220,7 +227,7 @@ def details(scan):
 @router.get("/monitors/{key}/compare")
 def compare_scans(key: str, before: str, after: str, user=Depends(get_current_user), db: Session = Depends(get_db)):
     monitor = scoped(db, Monitor, key, user)
-    scans = db.query(Scan).filter_by(monitor_id=key, status="success").filter(Scan.created_at >= cutoff())
+    scans = db.query(Scan).filter_by(monitor_id=key, status="success").filter(Scan.created_at >= cutoff(db, user))
     left, right = (scans.filter_by(id=ident).first() for ident in (before, after))
     if not left or not right:
         raise HTTPException(404, "Select two successful scans from this monitor.")
@@ -337,7 +344,10 @@ def replace_rules(key: str, body: Contract, user=Depends(operator), db: Session 
 def schedule(body: Schedule, user=Depends(operator), db: Session = Depends(get_db)):
     if 0 < body.interval < 15:
         raise HTTPException(422, "Use manual scheduling or at least 15 minutes.")
-    require(db, user.organization_id, "monitors")
+    sub = require(db, user.organization_id, "monitors")
+    minimum = plan(sub.plan)["min_interval"]
+    if 0 < body.interval < minimum:
+        raise HTTPException(402, f"Minimum plan interval is {minimum} minutes.")
     if body.rules:
         require(db, user.organization_id, "rules")
     source = scoped(db, Source, body.source_id, user)
@@ -358,7 +368,7 @@ def control(key: str, action: Literal["scan", "pause", "resume"], user=Depends(o
         m.paused = True
         m.due = m.claim = m.lease_until = None
     else:
-        if not can_scan(db, user.organization_id, m.rules):
+        if not can_scan(db, user.organization_id, m.rules, m.interval):
             raise HTTPException(402, "This monitor exceeds your plan limits. Review Subscription.")
         if m.claim or (action == "scan" and m.paused):
             raise HTTPException(409, "Wait for the current run or resume this monitor.")

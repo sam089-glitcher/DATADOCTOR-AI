@@ -104,6 +104,9 @@ export default function DiagnosticsPage() {
           clearTimeout(timer);
           await loadDiagnostics(activeDataset.id);
           await refreshDatasets(activeDataset.id);
+        } else if (st.status === 'cancelled') {
+          clearTimeout(timer);
+          setError('Training cancelled. No new experiment was saved.');
         } else if (st.status === 'failed') {
           clearTimeout(timer);
           setError(st.error_message || 'Background model training failed.');

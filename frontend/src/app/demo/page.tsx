@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { apiFetch } from '@/lib/api';
+import { apiFetch, apiDownload } from '@/lib/api';
 import { Card, Button } from '@/components/ui/primitives';
 
 export default function Demo(){
@@ -73,6 +73,14 @@ function OrderDemo({delivery}:{delivery:()=>void}){
   const [scans,setScans]=useState<OrderScan[]>([]);
   const [index,select]=useState(0);
   const [error,fail]=useState('');
+  const [exporting, setExporting]=useState(false);
+  async function report(){
+    setExporting(true);
+    fail('');
+    try { await apiDownload('/demo/orders/report','synthetic-order-investigation.pdf'); }
+    catch { fail('Report unavailable. Try the download again.'); }
+    finally { setExporting(false); }
+  }
   function load(){
     fail('');
     apiFetch('/demo/orders').then(setScans).catch(()=>fail('Could not load the sample orders.'));
@@ -121,6 +129,12 @@ function OrderDemo({delivery}:{delivery:()=>void}){
           </>}
         </Card>
       </div>
+      {index===2 && <Button variant="lime" disabled={exporting} onClick={report}>
+        {exporting ? 'Preparing report…' : 'Download investigation PDF'}
+      </Button>}
+      <details className="my-4 text-muted"><summary className="cursor-pointer font-semibold">How is scan quality calculated?</summary>
+        <p className="mt-2">Multiply the fraction of filled cells by the fraction of nonduplicate records, then scale to 100. A critical rule can fail even with a high score. The upload health score uses a separate weighted rubric.</p>
+      </details>
       {index===1 && <Card className="space-y-3 p-5"><h2 className="text-xl font-bold">Smart Prescriptions</h2>
         <p>Recover IDs from the source by order key. Never guess a customer identity. Confirm repeated IDs represent replays before removing records.</p>
         {row.advice.map(a=><p key={a.issue}><b>{a.issue}</b> · {a.evidence} {a.side_effect}</p>)}</Card>}

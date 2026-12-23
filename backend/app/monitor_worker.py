@@ -25,7 +25,7 @@ def claim(db, ident=None):
     if ident:
         query = query.filter(Monitor.id == ident)
     for candidate in query.order_by(Monitor.due).limit(50):
-        if not can_scan(db, db.get(Workspace, candidate.workspace_id).organization_id, candidate.rules):
+        if not can_scan(db, db.get(Workspace, candidate.workspace_id).organization_id, candidate.rules, candidate.interval):
             candidate.paused = True
             candidate.due = None
             db.commit()

@@ -27,6 +27,10 @@ export default function Platform() {
         <Card className="space-y-2 p-5">
           <h2 className="font-bold">{data.organizations} organizations · API {data.health}</h2>
           <p>{data.unhealthy} of {data.sources} connections unhealthy · {data.delivery_failures} failed deliveries</p>
+          <p>{data.pending_cleanup} private objects awaiting removal</p>
+          <details><summary>Organization deletion requests (up to 100)</summary>
+            {data.closures.map((c:any)=><p key={c.organization_id}>{c.organization_id} · {c.at}</p>)}
+          </details>
           <p>Jobs · {Object.entries(data.jobs).map(([k,v])=>k+' '+v).join(' · ') || 'No jobs'}</p>
           <p>Server errors since process start · {Object.entries(data.api_errors).map(([k,v])=>k+' × '+v).join(', ') || 'None recorded'}</p>
           <details><summary>Recent failed jobs</summary>{data.failed_jobs.map((j:any)=><p key={j.id}>{j.kind} · {j.id} · {j.at}</p>)}</details>

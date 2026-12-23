@@ -23,6 +23,17 @@ describe('account options and plans', () => {
     expect(screen.queryByText('Custom rules')).toBeNull();
   });
 
+  it('renders the trial period and yearly quote from the plan catalog', async () => {
+    request.mockResolvedValueOnce({
+      trial: {price:0,trial_days:9,storage_mb:75,datasets:5,teams:true,members:3,workspaces:2},
+      starter: {price:999,annual_price:9990,storage_mb:250,datasets:50}
+    });
+    render(<PlanList/>);
+    expect(await screen.findByText('9 days')).toBeVisible();
+    expect(screen.getByText('₹9,990 / year')).toBeVisible();
+    expect(screen.getByText('3 seats · 2 workspaces')).toBeVisible();
+  });
+
   it('requests a code without claiming mail delivery and surfaces rejection', async () => {
     request.mockResolvedValueOnce({email:true}).mockResolvedValueOnce({accepted:true})
       .mockRejectedValueOnce(new Error('Invalid or expired code.'));

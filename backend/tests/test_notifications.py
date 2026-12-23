@@ -1,3 +1,4 @@
+import json
 from datetime import timedelta
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from socketserver import StreamRequestHandler, TCPServer
@@ -13,7 +14,7 @@ from tests.conftest import register_and_login
 
 
 def test_dispatch_and_history(client, monkeypatch):
-    mail, hooks = [], []
+    mail, hooks, requests = [], [], []
 
     class Mailbox(StreamRequestHandler):
         def handle(self):
@@ -29,8 +30,11 @@ def test_dispatch_and_history(client, monkeypatch):
 
     class Hook(BaseHTTPRequestHandler):
         def do_POST(self):
+            # Consume the entire request before closing the local HTTP connection.
+            requests.append(json.loads(self.rfile.read(int(self.headers["Content-Length"]))))
             hooks.append(self.headers["Idempotency-Key"])
             self.send_response(503 if len(hooks) == 1 else 204)
+            self.send_header("Content-Length", "0")
             self.end_headers()
 
     h = register_and_login(client, "alerts@example.com")
@@ -68,6 +72,9 @@ def test_dispatch_and_history(client, monkeypatch):
             assert {i["channel"]: i["diagnostic"] for i in items if i["channel"] == "email"} == {"email": None}
             assert deliver_one(db, now + timedelta(hours=10))
             assert len(hooks) == 2 and hooks[0] == hooks[1] and len(mail) == 1
+            assert requests[0] == requests[1]
+            assert requests[0]["workspace"] == wid and requests[0]["id"] == hooks[0]
+            assert requests[0]["message"] == "Test alert"
             assert b"Test alert" in mail[0]
             assert client.get(url, headers=other).json()["items"] == []
             assert client.put(prefs, headers=h, json={"daily": True, "weekly": True}).is_success

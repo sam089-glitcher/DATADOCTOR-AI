@@ -1,4 +1,5 @@
 import json
+from urllib.parse import urlsplit
 from pathlib import Path
 from typing import Literal
 from pydantic import model_validator, SecretStr, ConfigDict, Field, field_validator
@@ -59,6 +60,8 @@ class Settings(BaseSettings):
     smtp_user: str = ""
     smtp_password: SecretStr = SecretStr("")
 
+    trial_days: int = Field(default=14, ge=1, le=365)
+    report_retention_days: int = Field(default=0, ge=0, le=3650)
     plan_overrides: dict[str, dict] = Field(default_factory=dict)
     grace_days: int = Field(default=3, ge=0, le=30)
     file_sources: dict[str, dict] = Field(default_factory=dict)
@@ -95,7 +98,35 @@ class Settings(BaseSettings):
     def deployments(self):
         if self.environment not in {"development", "test", "production"}:
             raise ValueError("Set a recognized deployment environment.")
+        for name, values in self.plan_overrides.items():
+            if name not in {"trial", "starter", "professional", "business", "enterprise"}:
+                raise ValueError("Unknown subscription plan.")
+            for key, value in values.items():
+                if key in {"teams", "rules", "advanced_reports"}:
+                    if type(value) is not bool:
+                        raise ValueError("Feature flags must be booleans.")
+                elif (key not in {"price", "annual_price", "storage_mb", "monitors", "sources",
+                                  "training_jobs", "datasets", "members", "workspaces", "history_days",
+                                  "min_interval"} or type(value) is not int or value < 0
+                      or (key == "min_interval" and value < 15) or (key == "history_days" and value < 1)):
+                    raise ValueError("Invalid subscription limit.")
         if self.environment == "production":
+            from cryptography.fernet import Fernet
+            try:
+                Fernet(self.connector_key.get_secret_value() if self.connector_key else "")
+            except (ValueError, TypeError):
+                raise ValueError("Configure CONNECTOR_KEY with a dedicated Fernet key.") from None
+            if not self.use_celery or self.storage_backend != "s3" or not self.s3_access_key or not self.s3_secret_key:
+                raise ValueError("Production requires a dedicated broker and private object credentials.")
+            if self.s3_secret_key.startswith(("replace-", "change-me")) or len(self.s3_secret_key) < 24:
+                raise ValueError("Configure a separate private storage secret.")
+            database = urlsplit(self.database_url)
+            if not database.password or database.password.startswith(("replace-", "change-me")):
+                raise ValueError("A database credential is required.")
+            if len({self.secret_key, self.connector_key.get_secret_value(), self.s3_secret_key, database.password}) < 4:
+                raise ValueError("Do not reuse service credentials.")
+            if any(not urlsplit(o).hostname or urlsplit(o).netloc != o[8:] or "@" in o for o in self.cors_origins):
+                raise ValueError("CORS origins must contain only a scheme, host and optional port.")
             if len(self.secret_key) < 32 or self.secret_key.startswith(("dev-only", "replace-", "change-me")):
                 raise ValueError("Configure a new high-entropy SECRET_KEY.")
             if not self.database_url.startswith("postgresql+psycopg://"):

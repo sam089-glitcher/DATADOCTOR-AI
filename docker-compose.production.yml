@@ -1,0 +1,15 @@
+# Private origin behind an independently managed TLS gateway.
+# Include after the staging hardening overlay. Pin approved prebuilt application images.
+services:
+  api:
+    image: &backend ${RELEASE_API_IMAGE:?Set approved API image}
+    build: !reset null
+  worker:
+    image: *backend
+  monitor:
+    image: *backend
+  notifications:
+    image: *backend
+  web:
+    image: ${RELEASE_WEB_IMAGE:?Set approved web image}
+    build: !reset null

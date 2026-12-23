@@ -83,6 +83,8 @@ services:
       POSTGRES_SOURCES: '${POSTGRES_SOURCES:-{}}'
       CONNECTOR_KEY: ${CONNECTOR_KEY:-}
       MAX_DATASET_CELLS: ${MAX_DATASET_CELLS:-5000000}
+      TRIAL_DAYS: ${TRIAL_DAYS:-14}
+      REPORT_RETENTION_DAYS: ${REPORT_RETENTION_DAYS:-0}
       GRACE_DAYS: ${GRACE_DAYS:-3}
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/ready', timeout=4)"]

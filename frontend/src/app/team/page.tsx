@@ -3,11 +3,11 @@
 import React, { useState } from 'react';
 import { AppShell } from '@/components/layout/AppShell';
 import { Badge, Button, Card, Input, Select } from '@/components/ui/primitives';
-import { api, switchWorkspace } from '@/lib/api';
+import { api, apiFetch, switchWorkspace } from '@/lib/api';
 import { useWorkspace } from '@/context/workspace-context';
 
 export default function Team() {
-  const { scope, refreshUser } = useWorkspace();
+  const { scope, user, refreshUser } = useWorkspace();
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [code, setCode] = useState('');
@@ -47,6 +47,20 @@ export default function Team() {
           <h2 className="text-lg font-bold">{active.organization} / {active.name}</h2>
           {scope.members.map((m: any) => <div className="flex flex-wrap items-center gap-3 border-t pt-3 text-sm" key={m.id}>
             <span className="mr-auto font-semibold">{m.full_name}</span><Badge>{m.role.replace('_', ' ')}</Badge>
+            {owner && m.role !== 'owner' && <label className="text-xs">Change role for {m.full_name}
+              <Select value={m.role} disabled={busy} onChange={e=>{
+                const role=e.target.value;
+                if(confirm('Change this member’s access now and revoke their outstanding invitations?')){
+                  run(async()=>{
+                    await apiFetch('/workspaces/members/'+m.id,{method:'PATCH',body:JSON.stringify({role})});
+                    await refreshUser();
+                  });
+                }
+              }}>
+                <option value="viewer">Viewer</option><option value="analyst">Analyst</option>
+                <option value="data_engineer">Data engineer</option><option value="administrator">Administrator</option>
+              </Select>
+            </label>}
             {owner && m.role !== 'owner' && <Button variant="danger" size="sm" disabled={busy} onClick={() => {
               if (confirm('Remove this member’s workspace access?')) run(async () => { await api.removeMember(m.id); await refreshUser(); });
             }}>Remove</Button>}
@@ -63,6 +77,18 @@ export default function Team() {
           {form('Invitation code', async value => switchWorkspace((await api.join(value)).id))}
         </Card>
       </div>
+      {owner && active.organization_id !== user?.id && <details className="rounded-xl border p-4 text-sm">
+        <summary className="cursor-pointer font-bold">Organization deletion {scope.closure_requested && '· Review requested'}</summary>
+        <p className="my-3">Requests go to an operator for review. Export files and reports before permanent removal. This request leaves all workspaces, subscriptions and backups unchanged.</p>
+        <Button size="sm" variant="outline" disabled={busy} onClick={()=>{
+          if(confirm((scope.closure_requested?'Withdraw deletion request for ':'Request deletion review for ')+active.organization+'?')){
+            run(async()=>{
+              await apiFetch('/organizations/closure',{method:'POST',body:JSON.stringify({organization_id:active.organization_id,request:!scope.closure_requested})});
+              await refreshUser();
+            });
+          }
+        }}>{scope.closure_requested?'Withdraw deletion request':'Request deletion review'}</Button>
+      </details>}
       <Card className="p-5">
         <h2 className="mb-3 font-bold">Recent activity</h2>
         {scope.events.length === 0 && <p className="text-sm text-muted">No activity recorded yet.</p>}

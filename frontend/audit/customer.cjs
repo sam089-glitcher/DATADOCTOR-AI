@@ -3,7 +3,7 @@ const { chromium, expect } = require('@playwright/test');
 const fs = require('node:fs');
 const path = require('node:path');
 const phase=process.argv[2];
-if (!['before','after'].includes(phase) || process.env.DD_DISPOSABLE_AUDIT !== '1') throw Error('Use the isolated audit stack.');
+if (!['before','after','release'].includes(phase) || process.env.DD_DISPOSABLE_AUDIT !== '1') throw Error('Use the isolated audit stack.');
 const out=path.resolve(__dirname,'../../docs/audit-screenshots',phase);
 fs.mkdirSync(out,{recursive:true});
 const sizes=[[1440,900],[360,800],[1920,1080],[1366,768],[1024,768],[768,1024],[390,844]];
@@ -55,7 +55,7 @@ async function run(){
  try{
   await visit('');await capture('home');
   await visit('demo');await seen(/Scan quality|Data Time Machine/);await capture('demo');
-  await click('Simulate import fault');await capture('incident');await click('Inspect corrected import');await capture('recovery');
+  await click('Simulate import fault');await capture('incident');await click('Inspect corrected import');await capture('recovery');await download(()=>click('Download investigation PDF'));
   await click('Explore delivery ML');await seen(/Distance present/);await capture('delivery');
   await visit('auth');await capture('login');
   await visit('auth?mode=register');await capture('register');

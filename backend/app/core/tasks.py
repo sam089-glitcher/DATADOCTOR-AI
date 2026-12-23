@@ -59,6 +59,14 @@ def execute_job_by_id(job_id: str) -> None:
         if not current:
             db.rollback()
             return
+        # Recheck access after long computations, before committing their results.
+        from app.models.tenancy import DatasetScope, Membership
+        from app.services.plans import allow_job
+        scope = db.get(DatasetScope, job.dataset_id, populate_existing=True)
+        member = db.get(Membership, (job.user_id, scope.workspace_id, ), populate_existing=True,
+                        with_for_update=True) if scope else None
+        if not member or member.role == "viewer" or not allow_job(db, scope.workspace_id, job.job_type, member.role):
+            raise PermissionError("Workspace access changed during processing.")
         job.status = "completed"
         job.progress = 100
         job.stage_message = "Completed"
