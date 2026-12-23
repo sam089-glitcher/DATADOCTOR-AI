@@ -1,5 +1,7 @@
 # DataDoctor AI commercial readiness
 
+Updated release decision and measured evidence are in the [final release report](FINAL_RELEASE_REPORT.md). Earlier counts and deployment notes below are historical.
+
 ## Decision
 
 **Ready for a supervised local pilot with synthetic data. Hold external customer onboarding and paid launch.** The tested setup runs locally on Windows with Docker Desktop. It has no required paid inference API. External delivery, customer data governance, capacity and payment operations remain separate gates.

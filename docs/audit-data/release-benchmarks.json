@@ -1,0 +1,108 @@
+[
+  {
+    "case": "wide",
+    "shape": [
+      1000,
+      100
+    ],
+    "bytes": 385605,
+    "parse_s": 0.025,
+    "profile_s": 0.264,
+    "upload_s": 0.391,
+    "queue_s": 0.0236,
+    "analysis_s": 0.2947,
+    "job_s": 0.547,
+    "pdf_s": 0.329,
+    "dashboard_ms": 25.54,
+    "concurrent_ms": [
+      54.49,
+      66.27,
+      56.29,
+      66.45
+    ],
+    "sql_bytes": 2043336,
+    "private_bytes": 391200,
+    "peak_mib": 232.5,
+    "peak_cores": 1.05
+  },
+  {
+    "case": "text",
+    "shape": [
+      10000,
+      4
+    ],
+    "bytes": 2376012,
+    "parse_s": 0.069,
+    "profile_s": 0.114,
+    "upload_s": 0.28,
+    "queue_s": 0.0198,
+    "analysis_s": 0.2081,
+    "job_s": 0.288,
+    "pdf_s": 0.301,
+    "dashboard_ms": 24.16,
+    "sql_bytes": 1437696,
+    "private_bytes": 2381907,
+    "peak_mib": 263.7,
+    "peak_cores": 1.0
+  },
+  {
+    "case": "mixed",
+    "shape": [
+      100000,
+      5
+    ],
+    "bytes": 3354040,
+    "parse_s": 0.241,
+    "profile_s": 0.92,
+    "upload_s": 1.199,
+    "queue_s": 0.0232,
+    "analysis_s": 0.9836,
+    "job_s": 1.197,
+    "pdf_s": 0.81,
+    "dashboard_ms": 30.38,
+    "sql_bytes": 1429456,
+    "private_bytes": 3359937,
+    "peak_mib": 288.6,
+    "peak_cores": 1.12
+  },
+  {
+    "case": "sparse",
+    "shape": [
+      500000,
+      3
+    ],
+    "bytes": 5298141,
+    "parse_s": 0.337,
+    "profile_s": 0.57,
+    "upload_s": 1.141,
+    "queue_s": 0.0242,
+    "analysis_s": 1.0391,
+    "job_s": 1.142,
+    "pdf_s": 1.114,
+    "dashboard_ms": 51.65,
+    "sql_bytes": 1429456,
+    "private_bytes": 5304232,
+    "peak_mib": 334.0,
+    "peak_cores": 1.07
+  },
+  {
+    "case": "numeric",
+    "shape": [
+      1000000,
+      2
+    ],
+    "bytes": 10571886,
+    "parse_s": 0.648,
+    "profile_s": 1.081,
+    "upload_s": 1.896,
+    "queue_s": 0.0355,
+    "analysis_s": 1.4583,
+    "job_s": 1.528,
+    "pdf_s": 1.501,
+    "dashboard_ms": 34.27,
+    "sql_bytes": 1421216,
+    "private_bytes": 10577781,
+    "peak_mib": 412.1,
+    "peak_cores": 1.07
+  }
+]

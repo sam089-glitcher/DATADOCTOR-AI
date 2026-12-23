@@ -1,5 +1,7 @@
 # DataDoctor AI
 
+**Release candidate** · [Final assessment](docs/FINAL_RELEASE_REPORT.md) · [Current verification](docs/RELEASE_TEST_EVIDENCE.md) · [Setup](docs/DEPLOYMENT_GUIDE.md) · [Operator controls](docs/ADMIN_GUIDE.md) · [Browser evidence](docs/audit-screenshots/release/README.md). The supported pilot uses synthetic data. External hosting and paid launch remain gated.
+
 For the **local private beta**, start with the [independent audit and feature checks](docs/INDEPENDENT_PRODUCT_AUDIT.md), [browser screenshots](docs/audit-screenshots/README.md), [Windows deployment guide](docs/DEPLOYMENT_GUIDE.md), [user guide](docs/USER_GUIDE.md) and [verified feature matrix](docs/FEATURE_MATRIX.md). The dedicated local stack uses PostgreSQL, Redis, private object storage and separate workers.
 
 **Your AI-Powered Data Scientist** — a full-stack dataset quality profiling, class imbalance, fairness auditing, ML bias/variance diagnostics, and reversible optimization platform. See [implementation state](docs/PROJECT_STATE.md) for verified workflows and deployment limits.

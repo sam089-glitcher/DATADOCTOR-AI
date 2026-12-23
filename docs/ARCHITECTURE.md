@@ -1,5 +1,7 @@
 # DataDoctor AI — Technical Architecture
 
+The release keeps the existing service boundaries. Next requests the versioned API. FastAPI validates identity, workspace and roles. Organization usage is read under the subscription lock for metered writes. Persisted jobs recheck membership before committing. S3 cleanup intents commit with SQL removal and the notification process retries deletions. The monitor has separate leases. The web service never runs a scheduler. See [decisions](RELEASE_DECISIONS.md).
+
 ## System Overview
 
 ```

@@ -1,5 +1,7 @@
 # Commercial release gates
 
+Current severity and verification scope are maintained in [release blockers](RELEASE_BLOCKERS.md). The local pilot recheck added a second backup verification and controlled report cleanup. It did not close the external gates below.
+
 Severity applies to the affected release. P0 prevents safe operation for that audience, P1 blocks a major capability, P2 materially improves the pilot and P3 is optional. A synthetic local exercise and a hosted service have different exposure.
 
 | Severity | Remaining issue | Exit evidence |

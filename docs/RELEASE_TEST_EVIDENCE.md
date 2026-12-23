@@ -1,0 +1,23 @@
+# Release checks
+
+Baseline commands included git status -sb, git log, docker version, docker desktop start, docker ps -a, docker system df and docker info. Server 29.10.1, 3,954,393,088 bytes VM memory. Initial images 4.128 GB, build cache 6.262 GB, volumes 149 MB. Free host space was 11.49 GB on C and 139.41 GB on D. No prune or volume removal.
+
+## Candidate checks
+
+- backend/.venv/Scripts/python.exe -m pytest -q --tb=short from backend using the environment's interpreter (relative executable .venv/Scripts/python.exe) passed 55 tests in 79.48 s. Starlette reported a deprecated AnyIO alias and pytest-asyncio reported an unset future loop default.
+- npm.cmd test passed 9 tests. npm.cmd run lint returned zero warnings and node node_modules/typescript/bin/tsc --noEmit exited 0. docker compose build web generated 30 pages. The release check used the cached dependency layers, no registry purge or cold dependency install.
+- npm.cmd run test:e2e -- --timeout=240000 passed 6 Chromium journeys in 2.1 minutes. Account, organization, cookie login, responsive menu, file scan, incident, trial cap, chronological split, account request, demo PDF, promotion to analyst, annual plan withdrawal and main workflow exercised.
+- node audit/customer.cjs release with DD_DISPOSABLE_AUDIT=1 and disposable verified operator captured [observations](audit-screenshots/release/observations.json) for 30 states. Checked document width at seven sizes, 210 screenshots. Inspected representative captures from each width. Zero overflow, recorded request failures or selected desktop axe violations. Ten nonempty downloads including demo PDF. No certification or full human assistive testing.
+- docker desktop start, compose build api and web, isolated new database through alembic upgrade 0010_operations, API startup to 0011_lifecycle, alembic check clean. All eight services healthy. Stopped worker and monitor. python -m tests.restart_scenario --disposable-loopback-port 8001 observed two pending jobs and no scan. Started both consumers. Two jobs completed and exactly one scheduled scan succeeded.
+- Quiesced app services. scripts/snapshot.py backup took 7.99 s. restore-copy took 16.42 s. PostgreSQL restored to a new database, 13 private objects verified in a separate bucket. Source and copy had 6 versions, 5 reports, 11 workspaces and 5 scans each. Adding bytes to a copy of objects.zip caused check to reject the pair. No source overwrite.
+- scripts/release.ps1 -Action Validate and the production Compose overlay config -q passed on disposable settings. No remote staging, hosted CI execution or production activation.
+
+- Initial storage restart drill failed readiness. SeaweedFS master was ready before the S3 gateway. The API logged an endpoint connection failure, restarted once and recovered. Object verification passed. Changed compose.seaweed.yml to wait for cluster health and the authenticated gateway's expected anonymous 403. Recreated the isolated stack on its existing volumes. All eight services healthy, zero API restarts and 13 objects verified after restart.
+- python -m tests.postgres_scenario passed windowing, access, schema comparison, drift, acknowledgment, deduplication and recovery on a disposable PostgreSQL 16 source. python -m tests.mysql_scenario and python -m tests.mongo_scenario passed discovery, bounded reads, excluded fields, missingness and writable-role rejection on isolated MySQL 8.4 and MongoDB. No external mail or hosted data sources.
+- An expanded run passed 55 tests and failed one retry assertion. The receiver logged 503 but the diagnostic did not contain that status. The loopback test server previously closed without consuming the POST body. It now reads the full body, frames its empty response and checks the exact same payload, workspace and idempotency key across retries. The original 503 assertion remains.
+
+## Final regression
+
+The full rerun passed **56 backend tests in 98.93 seconds** with a Starlette deprecation warning. The expanded frontend suite passed **10 tests across four files in 14.32 seconds** using npm.cmd test -- --maxWorkers=1 --minWorkers=1. An added test checks the configured trial and annual amount. These supersede the earlier 55 and 9 counts. The added offline maintenance utility was tested against the synthetic SQLite application database and private files. It was not applied to a customer instance.
+
+The final UI and API runtime artifacts passed the six browser tests and walkthrough. The later changes concerned the Compose readiness dependency, offline operator utility, test fixtures, release scripts and documentation. The readiness dependency was rechecked with a fresh container recreation. CI and any hosted rollout remain unverified.

@@ -1,5 +1,7 @@
 # Read-only monitoring
 
+Release checks used disposable PostgreSQL, MySQL, MongoDB and read-only file fixtures. [Evidence](RELEASE_TEST_EVIDENCE.md) describes the scope for each. The default shortest scheduled interval is 15 minutes, with a configurable higher minimum. No live customer credentials were used. A successful discovery test alone does not establish an end-to-end scheduled lifecycle.
+
 An operator pins each alias to a workspace and an endpoint in the API and scheduler environment. Use identical settings and unique aliases in both processes. Do not reassign aliases. Keep the Fernet CONNECTOR_KEY separate from database backups. Only development permits local-demo aliases shared across tenants. Disable them anywhere with real users.
 
 | Setting | Example JSON shape for one alias |

@@ -1,5 +1,7 @@
 # Current private beta state
 
+The latest freeze supersedes earlier numbers below. Start with [the release candidate](RELEASE_CANDIDATE.md) and [current test evidence](RELEASE_TEST_EVIDENCE.md). Alembic head 0011_lifecycle. Eight healthy isolated containers and successful restore were rechecked. No external customer data, public deployment or payments.
+
 This section supersedes the earlier state below. Start with the [independent audit](INDEPENDENT_PRODUCT_AUDIT.md). Preserve migrations, brand assets, uploads and local environment files. The application remains Next.js plus FastAPI, with PostgreSQL, Redis, S3-compatible storage, Celery, a monitor scheduler and a separate notification dispatcher in the local Compose profile. The Alembic head is 0010_operations. The browser build generates 30 pages.
 
 The latest native run passed 48 backend tests, 9 frontend tests and 6 Chromium journeys. Type checking and lint passed. Docker Desktop was unavailable for this recheck. In the earlier Compose drill all eight services reached healthy in the isolated project, two queued profiles and a due scan completed after consumer restart, and the separate backup and restore drill recovered a transformed version and a PDF.

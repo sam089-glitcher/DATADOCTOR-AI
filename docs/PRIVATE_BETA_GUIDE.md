@@ -1,5 +1,7 @@
 # Supervised private pilot
 
+Start with the [12-minute demo and feedback prompts](PRIVATE_BETA_DEMO_SCRIPT.md), [onboarding guide](ONBOARDING_GUIDE.md) and [troubleshooting](TROUBLESHOOTING.md). Run the preflight on a new synthetic workspace with a separate owner and viewer.
+
 Use fictional inputs from [the manifest](audit-data/MANIFEST.md) until data handling and incident procedures are approved. The first session can run entirely on one machine. No paid AI account or payment credentials are required.
 
 ## Operator preparation

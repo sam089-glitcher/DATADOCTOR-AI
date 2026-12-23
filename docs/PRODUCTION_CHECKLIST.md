@@ -1,5 +1,7 @@
 # Release checklist
 
+The [current evidence](RELEASE_TEST_EVIDENCE.md) and [remaining gates](RELEASE_BLOCKERS.md) supersede older drill results. Repeat all checks on the intended target, including end-to-end TLS and authorization, release image rollback, off-host recovery, human accessibility and retention approvals. No live payment or production deployment was tested.
+
 The evidence log is [TEST_RESULTS.md](TEST_RESULTS.md). Checkboxes describe achieved gates on this machine. Repeat checks in each intended environment. No customer deployment has been authorized.
 
 ## Reproducible development checks

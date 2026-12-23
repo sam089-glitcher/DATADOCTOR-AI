@@ -1,0 +1,11 @@
+# Freeze log
+
+1. Git status was clean at c2bca86. Reviewed instructions, previous reports, routes, models, migrations through 0010, test isolation, screenshot inventory, deployment profiles and environment templates. Docker Desktop was stopped. Starting the local daemon resumed existing services. Use new project names, separate ports, synthetic tenants and separate volumes. No dependency added.
+
+2. Updated API, models, 0011_lifecycle, dispatcher, plan logic, job completion fence and workspace permissions. New test_release.py covers rollback, private-storage retry, expiry, role change, quota competition, reference moments and cancellation. The first focused run passed 13 of 14. The new closure test incorrectly supplied a workspace ID. It now reads the organization ID from the subscription. Full run passed 55.
+3. Updated dashboard, Team, Settings, Platform, Subscription, plans, demo and landing text. The trial and annual prices come from the API. Added a synthetic order investigation PDF, fresh release walkthrough mode, role-change and PDF browser assertions. All six browser journeys passed.
+4. Built API and web images from source with Docker layer caching. Separate ddrc2301 project, ports 13274 and 8001, new volumes. Verified 0010 to 0011, all services, queue recovery, storage, paired backup and copy restore. No runtime dependencies introduced. See [evidence](RELEASE_TEST_EVIDENCE.md).
+
+5. Corrected the SeaweedFS startup readiness race. Repeated cold service creation with retained volumes. Added retention_review.py and a two-workspace maintenance test. Added pricing component coverage and checked the new offline snapshot utility on an intact and damaged pair. Fresh local PostgreSQL, MySQL and MongoDB checks passed. Manual CI, environment examples, proxy include and release script are prepared. The hosted workflow has not run. No new dependencies.
+
+6. Final regression passed 56 backend and 10 frontend tests. Test details and the earlier transient webhook failure are in RELEASE_TEST_EVIDENCE.md. Application changes, operator tools and workflow are in 6d0d50e. Screenshot commits are separated by viewport for reliable transfer. Public deployment, main and real transactions remain out of scope.

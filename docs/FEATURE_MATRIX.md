@@ -1,5 +1,39 @@
 # Private beta feature matrix
 
+## Freeze verification
+
+VERIFIED means exercised within the named test scope. Lower sections include historical infrastructure evidence. Priorities and gaps are tracked in [release blockers](RELEASE_BLOCKERS.md).
+
+| Capability | Status | Evidence or boundary |
+|---|---|---|
+| Registration, cookie session, recovery and workspace selection | VERIFIED | Local API account and CSRF tests plus Chromium |
+| Role change, invitation, access revocation and download isolation | VERIFIED | Four role cases, live viewer to analyst, stale membership checks |
+| Enterprise identity and MFA | MISSING | Separate identity review required |
+| Upload, profile, score, version selection, preview, comparisons and rollback | VERIFIED | Ingestion, guardrails, optimization, E2E and reference tests |
+| ML preprocessing, diagnostics, imbalance, fairness, temporal and group splits | VERIFIED | Controlled ML and partition cases only |
+| Readiness and predictions | VERIFIED | Purpose-specific and observed prediction tests. No live business outcome claim |
+| Smart Prescriptions, Data Autopsy and Time Machine | VERIFIED | Synthetic reference calculations, incident and comparison downloads |
+| One-step forecast | VERIFIED | Known series, baseline and insufficient-history tests |
+| Local assistant and exports | VERIFIED | Report tests and browser PDF, XLSX, CSV and JSON |
+| Optional external narration | IMPLEMENTED BUT UNVERIFIED | Disabled in this run |
+| File connector, scheduling, alert and acknowledgment | VERIFIED | Chromium, local fixture and restart scenario |
+| PostgreSQL, MySQL, MongoDB | VERIFIED | Local PostgreSQL incident, recovery, schema and windows. MySQL and MongoDB bounded reads, restricted fields and writable-account rejection. Full scheduled lifecycle for the latter two remains unverified |
+| Universal incremental scans and arbitrary column selection | PARTIAL | Connector-specific bounds and source allowlists |
+| SQL Server and separate project hierarchy | INTENTIONALLY DEFERRED | Workspace is the current isolation boundary |
+| Notification retry, preferences, local mail and webhook | VERIFIED | Loopback mailbox, failed webhook then recovery |
+| Real relay and external receivers | EXTERNALLY BLOCKED | No approved destination |
+| Trial, term, grace, cancellation, access requests, caps, usage | VERIFIED | Local subscription tests and Chromium. Manual grants only |
+| Payment collection, settlement and refunds | INTENTIONALLY DEFERRED | No financial provider connected |
+| Deletion and configurable report expiry | VERIFIED | Rollback, simulated outage, retry, expiry and original preservation |
+| Organization and account erasure | PARTIAL | Reversible intake. Final erasure requires review |
+| Operator dashboard | VERIFIED | Verified operator and ordinary user denial |
+| Docker, PostgreSQL, S3-compatible storage, broker and consumers | VERIFIED | Separate eight-service run, restart and restore copy |
+| Host failover and distributed monitoring | MISSING | Single-host profile |
+| Keyboard, themes and mobile access | PARTIAL | Selected Chromium workflows, seven widths and desktop axe. Human checks outstanding |
+| Hosted rollout and rollback | IMPLEMENTED BUT UNVERIFIED | Profiles rendered. No deployment |
+
+## Historical product matrix
+
 The [independent audit matrix](INDEPENDENT_PRODUCT_AUDIT.md#verification-matrix) covers the latest recheck, onboarding and the order incident demo. The table below includes earlier infrastructure evidence. A verified entry means that the stated path was exercised with synthetic data. See [test evidence](TEST_RESULTS.md) for scope and exceptions. [Entry audit](GAP_ANALYSIS.md) documents the starting gaps.
 
 | Capability | Classification | Evidence or boundary |

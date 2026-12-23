@@ -1,5 +1,7 @@
 # Using DataDoctor AI
 
+See the [first-session checklist](ONBOARDING_GUIDE.md) and [synthetic demonstration](PRIVATE_BETA_DEMO_SCRIPT.md). After recovery download the order investigation as a PDF. Dashboard shows the latest failed scans separately from monitors awaiting a first scan. Use the history and subscription links to investigate. Owners and administrators can cancel unfinished analysis from Dashboard. This suppresses publication of unfinished results. A computation may take time to stop.
+
 ## Explore without customer data
 
 Open /demo to investigate missing customer IDs and duplicate orders. Follow the [onboarding guide](CUSTOMER_ONBOARDING.md) through detection, investigation and recovery. Select the delivery scenario for a generated baseline, a faulty delivery import and its corrected version. Compare missing distances, validation failures, scan quality and five-fold Ridge error. These calculations use synthetic records in memory. The corrected import is a separate generated example.

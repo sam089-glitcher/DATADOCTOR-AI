@@ -1,5 +1,7 @@
 # Test evidence
 
+Current results and actual failures are in [the release evidence log](RELEASE_TEST_EVIDENCE.md). Historical counts below refer to earlier revisions.
+
 ## Independent audit recheck
 
 On Windows the isolated backend suite passed 48 tests in 187.50 s with one Starlette AnyIO deprecation warning. All 9 frontend tests passed. Lint returned zero warnings, TypeScript passed and the Next.js build generated 30 pages. All 6 Chromium tests passed in 1.6 minutes with the disposable file connector enabled. The final browser run included the new customer and viewer invitation journey. The web build used localhost port 13274 and a disposable API on port 8001. The test monitor used the same isolated SQLite database and synthetic source.

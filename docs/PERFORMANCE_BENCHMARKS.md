@@ -1,5 +1,21 @@
 # Local performance measurements
 
+## Release recheck
+
+[Machine-readable observations](audit-data/release-benchmarks.json) from python -m tests.product_benchmark. Single runs with synthetic data, Windows Python 3.11, SQLite, local files and the thread executor. Analysis is measured between worker start and completion. Queue time is submission row creation to worker start. SQL bytes include the live database and SQLite side files. Comparison with earlier runs below is descriptive. Storage values exclude backups and caches.
+
+| Input | Parse s | Profile s | Upload s | Queue s | Analysis s | PDF s | Dashboard ms | CPU cores | Peak MiB | SQL bytes | Private bytes |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 1000 × 100 wide | 0.025 | 0.264 | 0.391 | 0.0236 | 0.2947 | 0.329 | 25.54 | 1.05 | 232.5 | 2043336 | 391200 |
+| 10000 × 4 text | 0.069 | 0.114 | 0.28 | 0.0198 | 0.2081 | 0.301 | 24.16 | 1.0 | 263.7 | 1437696 | 2381907 |
+| 100000 × 5 mixed | 0.241 | 0.92 | 1.199 | 0.0232 | 0.9836 | 0.81 | 30.38 | 1.12 | 288.6 | 1429456 | 3359937 |
+| 500000 × 3 sparse | 0.337 | 0.57 | 1.141 | 0.0242 | 1.0391 | 1.114 | 51.65 | 1.07 | 334.0 | 1429456 | 5304232 |
+| 1000000 × 2 numeric | 0.648 | 1.081 | 1.896 | 0.0355 | 1.4583 | 1.501 | 34.27 | 1.07 | 412.1 | 1421216 | 10577781 |
+
+Four concurrent synthetic users each read datasets, jobs and monitoring summary in 54.49, 66.27, 56.29 and 66.45 ms. Only one had data. This checks handler concurrency, excluding network and rendering. There is no sustained workload or tail latency estimate. In particular the million-row measurement cannot establish a wide-table memory budget.
+
+## Earlier independent audit
+
 Run `python -m tests.product_benchmark` in backend. Each row uses a fresh Python process, an isolated SQLite database, local private files, a FastAPI test client and background thread processing. Timings include a single observed request after imports. Upload includes parsing, initial profiling and persistence. The standalone parse and profile timings are separate runs and should not be added to upload. The job column includes submission, processing and polling every 250 ms.
 
 | Shape | CSV bytes | Parse s | Profile s | Upload s | Job s | PDF s | Three dashboard reads ms | Private bytes | Peak MiB | Sampled CPU cores |

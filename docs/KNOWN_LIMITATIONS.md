@@ -1,5 +1,7 @@
 # Known limitations for the private beta
 
+See [remaining release gates](RELEASE_BLOCKERS.md). Automatic report expiry is opt-in. Organization deletion is reversible intake. The offline maintenance command covers only explicitly reviewed, eligible records. Physical erasure across all copies remains incomplete. A cancelled running task can consume CPU until it returns or hits its limit.
+
 ## Access and operations
 
 - Use a dedicated development instance and synthetic data. Production tenant access needs a separate environment with TLS, secured secrets, verified outbound identities, request limits, operator controls, logging and tested backups.

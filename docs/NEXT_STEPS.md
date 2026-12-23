@@ -1,5 +1,7 @@
 # Next release gates
 
+Continue with [the current handoff](NEXT_SESSION.md). The historical independent audit and instructions below predate the latest container recovery and maintenance controls.
+
 Follow the [independent audit](INDEPENDENT_PRODUCT_AUDIT.md) and [release gates by severity](COMMERCIAL_LAUNCH_BLOCKERS.md). Next, rehearse a synthetic two-tenant restore and incident delivery on [isolated staging](STAGING_DEPLOYMENT.md). Keep external customer records and live billing disabled.
 
 The earlier tasks below are historical. Use [the release checklist](PRODUCTION_CHECKLIST.md) and [current limitations](KNOWN_LIMITATIONS.md) to plan new work. Do not re-run initial migrations or replace existing object roots.

@@ -1,5 +1,13 @@
 # Operating DataDoctor AI
 
+## Lifecycle controls
+
+Owners change or revoke roles in Team. Demotion clears invitations issued by that member. A non-personal organization owner may request or withdraw a closure review. Verified platform operators see the request and pending cleanup counts. Requests do not erase data. Record and verify owner approval separately.
+
+Only owners and administrators delete datasets, with confirmation in Settings. Resolve pending jobs first. This removes related versions and reports from active storage. Failed file cleanup is retried by the notification dispatcher. REPORT_RETENTION_DAYS defaults to zero. Enabling it hides and schedules deletion of older reports across the deployment. Review existing data and backups before changing it.
+
+For authorized offline maintenance use a trusted backend checkout at the same revision, dedicated settings and a quiesced copy. From backend, run `python retention_review.py --workspace WORKSPACE_UUID --owner OWNER_UUID --days 180`. Review counts and evidence, check holds and obtain owner authorization. The identifier alone cannot prove consent. To apply that exact batch add `--confirm RECEIPT`. The tool limits each batch to 100 per category. It covers old failed/cancelled jobs, old unreferenced snapshots on paused incident-free monitors and unlinked report or version objects for known datasets. Protects baseline and latest snapshots. It queues object removal for the dispatcher. Unclassified orphans, active histories, original uploads, independent linked versions and backup copies require separate policy. Run the preview again after each batch. Never automate physical deletion on subscription expiry.
+
 ## Access and configuration
 
 Sign up using a dedicated personal identity. Verify its address through a configured test or approved production mailbox. Set PLATFORM_OPERATORS to a JSON array of immutable user IDs in trusted server settings. Restart the API. Sign in to the personal workspace and open Platform administration. Organization ownership by itself does not grant operator privileges. A verified account, operator allowlist entry and the personal workspace are all required. Keep the list empty outside controlled tests until operators are approved.

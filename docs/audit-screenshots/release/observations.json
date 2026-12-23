@@ -1,0 +1,4993 @@
+{
+  "pages": {
+    "home": {
+      "widths": {
+        "360": 360,
+        "390": 390,
+        "768": 768,
+        "1024": 1024,
+        "1366": 1366,
+        "1440": 1440,
+        "1920": 1920
+      },
+      "controls": [
+        [
+          "A",
+          "DataDoctor AI",
+          "/"
+        ],
+        [
+          "A",
+          "Engines",
+          "#engines"
+        ],
+        [
+          "A",
+          "Modules",
+          "#modules"
+        ],
+        [
+          "A",
+          "4-Step Process",
+          "#process"
+        ],
+        [
+          "A",
+          "Sign In",
+          "/auth?mode=login"
+        ],
+        [
+          "A",
+          "Get Started",
+          "/auth?mode=register"
+        ],
+        [
+          "A",
+          "Start Free Trial",
+          "/auth?mode=register"
+        ],
+        [
+          "A",
+          "See 4-Step Flow",
+          "#process"
+        ],
+        [
+          "A",
+          "Try the demo",
+          "/demo"
+        ],
+        [
+          "BUTTON",
+          "Previous highlight",
+          ""
+        ],
+        [
+          "BUTTON",
+          "Next highlight",
+          ""
+        ],
+        [
+          "A",
+          "Explore All Modules",
+          "/auth?mode=register"
+        ],
+        [
+          "A",
+          "Optimization Studio\nPreview & Rollback Versions",
+          "/auth?mode=register"
+        ],
+        [
+          "A",
+          "Before & After Lab\nInspect Trade-offs & CV Deltas",
+          "/auth?mode=register"
+        ],
+        [
+          "A",
+          "Reports & Exports\nPDF · XLSX · CSV · JSON",
+          "/auth?mode=register"
+        ],
+        [
+          "A",
+          "Launch Workspace",
+          "/auth?mode=register"
+        ],
+        [
+          "A",
+          "Try Step 1 Now",
+          "/auth?mode=register"
+        ],
+        [
+          "BUTTON",
+          "Pause workflow video",
+          ""
+        ],
+        [
+          "BUTTON",
+          "Unmute workflow video",
+          ""
+        ],
+        [
+          "BUTTON",
+          "1\nUpload\nPlaying\n\nDrop CSV, XLSX, or JSON into private ",
+          ""
+        ],
+        [
+          "A",
+          "Open Upload module",
+          "/auth?mode=register"
+        ],
+        [
+          "BUTTON",
+          "2\nProfile\n\nInspect missingness, duplicates, outliers & ",
+          ""
+        ],
+        [
+          "A",
+          "Open Profile module",
+          "/auth?mode=register"
+        ],
+        [
+          "BUTTON",
+          "3\nDiagnose\n\nAudit imbalance, Fairlearn metrics & ML mod",
+          ""
+        ],
+        [
+          "A",
+          "Open Diagnose module",
+          "/auth?mode=register"
+        ],
+        [
+          "BUTTON",
+          "4\nOptimize\n\nApply reversible pipelines & export PDF rep",
+          ""
+        ],
+        [
+          "A",
+          "Open Optimize module",
+          "/auth?mode=register"
+        ],
+        [
+          "SUMMARY",
+          "Does a scan change my table?",
+          ""
+        ],
+        [
+          "SUMMARY",
+          "Can my database stay on a private network?",
+          ""
+        ],
+        [
+          "SUMMARY",
+          "Can I undo a dataset optimization?",
+          ""
+        ],
+        [
+          "A",
+          "Get Started Now",
+          "/auth?mode=register"
+        ],
+        [
+          "A",
+          "Dashboard",
+          "/dashboard"
+        ],
+        [
+          "A",
+          "Upload",
+          "/upload"
+        ],
+        [
+          "A",
+          "ML Diagnostics",
+          "/diagnostics"
+        ],
+        [
+          "A",
+          "Fairness",
+          "/fairness"
+        ],
+        [
+          "A",
+          "Reports",
+          "/reports"
+        ]
+      ],
+      "violations": []
+    },
+    "demo": {
+      "widths": {
+        "360": 360,
+        "390": 390,
+        "768": 768,
+        "1024": 1024,
+        "1366": 1366,
+        "1440": 1440,
+        "1920": 1920
+      },
+      "controls": [
+        [
+          "A",
+          "DataDoctor AI",
+          "/"
+        ],
+        [
+          "A",
+          "Create a workspace",
+          "/auth?mode=register"
+        ],
+        [
+          "BUTTON",
+          "Reset demo",
+          ""
+        ],
+        [
+          "BUTTON",
+          "Healthy import\n100/100",
+          ""
+        ],
+        [
+          "BUTTON",
+          "Import fault\n90.53/100",
+          ""
+        ],
+        [
+          "BUTTON",
+          "Verified reload\n100/100",
+          ""
+        ],
+        [
+          "BUTTON",
+          "Simulate import fault",
+          ""
+        ],
+        [
+          "SUMMARY",
+          "How is scan quality calculated?",
+          ""
+        ],
+        [
+          "BUTTON",
+          "Explore delivery ML",
+          ""
+        ]
+      ],
+      "violations": []
+    },
+    "incident": {
+      "widths": {
+        "360": 360,
+        "390": 390,
+        "768": 768,
+        "1024": 1024,
+        "1366": 1366,
+        "1440": 1440,
+        "1920": 1920
+      },
+      "controls": [
+        [
+          "A",
+          "DataDoctor AI",
+          "/"
+        ],
+        [
+          "A",
+          "Create a workspace",
+          "/auth?mode=register"
+        ],
+        [
+          "BUTTON",
+          "Reset demo",
+          ""
+        ],
+        [
+          "BUTTON",
+          "Healthy import\n100/100",
+          ""
+        ],
+        [
+          "BUTTON",
+          "Import fault\n90.53/100",
+          ""
+        ],
+        [
+          "BUTTON",
+          "Verified reload\n100/100",
+          ""
+        ],
+        [
+          "BUTTON",
+          "Inspect corrected import",
+          ""
+        ],
+        [
+          "SUMMARY",
+          "How is scan quality calculated?",
+          ""
+        ],
+        [
+          "BUTTON",
+          "Explore delivery ML",
+          ""
+        ]
+      ],
+      "violations": []
+    },
+    "recovery": {
+      "widths": {
+        "360": 360,
+        "390": 390,
+        "768": 768,
+        "1024": 1024,
+        "1366": 1366,
+        "1440": 1440,
+        "1920": 1920
+      },
+      "controls": [
+        [
+          "A",
+          "DataDoctor AI",
+          "/"
+        ],
+        [
+          "A",
+          "Create a workspace",
+          "/auth?mode=register"
+        ],
+        [
+          "BUTTON",
+          "Reset demo",
+          ""
+        ],
+        [
+          "BUTTON",
+          "Healthy import\n100/100",
+          ""
+        ],
+        [
+          "BUTTON",
+          "Import fault\n90.53/100",
+          ""
+        ],
+        [
+          "BUTTON",
+          "Verified reload\n100/100",
+          ""
+        ],
+        [
+          "BUTTON",
+          "Download investigation PDF",
+          ""
+        ],
+        [
+          "SUMMARY",
+          "How is scan quality calculated?",
+          ""
+        ],
+        [
+          "BUTTON",
+          "Explore delivery ML",
+          ""
+        ]
+      ],
+      "violations": []
+    },
+    "delivery": {
+      "widths": {
+        "360": 360,
+        "390": 390,
+        "768": 768,
+        "1024": 1024,
+        "1366": 1366,
+        "1440": 1440,
+        "1920": 1920
+      },
+      "controls": [
+        [
+          "A",
+          "DataDoctor AI",
+          "/"
+        ],
+        [
+          "A",
+          "Create a workspace",
+          "/auth?mode=register"
+        ],
+        [
+          "BUTTON",
+          "Back to order monitoring",
+          ""
+        ],
+        [
+          "BUTTON",
+          "1 · Baseline\n\nScan quality 100 / 100",
+          ""
+        ],
+        [
+          "BUTTON",
+          "2 · Import fault\n\nScan quality 91.67 / 100",
+          ""
+        ],
+        [
+          "BUTTON",
+          "3 · Corrected import\n\nScan quality 100 / 100",
+          ""
+        ],
+        [
+          "BUTTON",
+          "Inspect corrected import",
+          ""
+        ]
+      ],
+      "violations": []
+    },
+    "login": {
+      "widths": {
+        "360": 360,
+        "390": 390,
+        "768": 768,
+        "1024": 1024,
+        "1366": 1366,
+        "1440": 1440,
+        "1920": 1920
+      },
+      "controls": [
+        [
+          "A",
+          "DataDoctor AI\nPrivate Data Science Workspace",
+          "/"
+        ],
+        [
+          "BUTTON",
+          "Sign In",
+          ""
+        ],
+        [
+          "BUTTON",
+          "Create Account",
+          ""
+        ],
+        [
+          "INPUT",
+          "Email Address",
+          ""
+        ],
+        [
+          "INPUT",
+          "Password",
+          ""
+        ],
+        [
+          "BUTTON",
+          "Sign In",
+          ""
+        ]
+      ],
+      "violations": []
+    },
+    "register": {
+      "widths": {
+        "360": 360,
+        "390": 390,
+        "768": 768,
+        "1024": 1024,
+        "1366": 1366,
+        "1440": 1440,
+        "1920": 1920
+      },
+      "controls": [
+        [
+          "A",
+          "DataDoctor AI\nPrivate Data Science Workspace",
+          "/"
+        ],
+        [
+          "BUTTON",
+          "Sign In",
+          ""
+        ],
+        [
+          "BUTTON",
+          "Create Account",
+          ""
+        ],
+        [
+          "INPUT",
+          "Full Name",
+          ""
+        ],
+        [
+          "INPUT",
+          "Email Address",
+          ""
+        ],
+        [
+          "INPUT",
+          "Password (min 8 chars)",
+          ""
+        ],
+        [
+          "BUTTON",
+          "Create Workspace Account",
+          ""
+        ]
+      ],
+      "violations": []
+    },
+    "trial": {
+      "widths": {
+        "360": 360,
+        "390": 390,
+        "768": 768,
+        "1024": 1024,
+        "1366": 1366,
+        "1440": 1440,
+        "1920": 1920
+      },
+      "controls": [
+        [
+          "A",
+          "Skip to workspace",
+          "#workspace-content"
+        ],
+        [
+          "A",
+          "DataDoctor AI\nDATA SCIENTIST SUITE",
+          "/"
+        ],
+        [
+          "SELECT",
+          "Workspace",
+          ""
+        ],
+        [
+          "A",
+          "Executive report",
+          "/executive"
+        ],
+        [
+          "A",
+          "Dashboard",
+          "/dashboard"
+        ],
+        [
+          "A",
+          "1. Upload Dataset",
+          "/upload"
+        ],
+        [
+          "A",
+          "2. Data Explorer",
+          "/explorer"
+        ],
+        [
+          "A",
+          "3. Health Report",
+          "/health-report"
+        ],
+        [
+          "A",
+          "4. Class Imbalance",
+          "/imbalance"
+        ],
+        [
+          "A",
+          "5. Fairness & Bias",
+          "/fairness"
+        ],
+        [
+          "A",
+          "6. ML Diagnostics",
+          "/diagnostics"
+        ],
+        [
+          "A",
+          "7. Optimization Studio",
+          "/optimization"
+        ],
+        [
+          "A",
+          "8. Model Comparison",
+          "/comparison"
+        ],
+        [
+          "A",
+          "AI Assistant",
+          "/assistant"
+        ],
+        [
+          "A",
+          "Reports & Exports",
+          "/reports"
+        ],
+        [
+          "A",
+          "Monitoring & incidents",
+          "/monitoring"
+        ],
+        [
+          "A",
+          "Data Time Machine",
+          "/time-machine"
+        ],
+        [
+          "A",
+          "Notifications",
+          "/notifications"
+        ],
+        [
+          "A",
+          "Workspaces & team",
+          "/team"
+        ],
+        [
+          "A",
+          "Usage & subscription",
+          "/subscription"
+        ],
+        [
+          "A",
+          "Settings",
+          "/settings"
+        ],
+        [
+          "BUTTON",
+          "Sign out",
+          ""
+        ],
+        [
+          "BUTTON",
+          "Dark theme",
+          ""
+        ],
+        [
+          "BUTTON",
+          "Skip checklist",
+          ""
+        ],
+        [
+          "A",
+          "Complete.\nCreate a workspace",
+          "/team"
+        ],
+        [
+          "A",
+          "Pending.\nUpload a file or connect a source",
+          "/upload"
+        ],
+        [
+          "A",
+          "Pending.\nRun a profile or scan",
+          "/monitoring"
+        ],
+        [
+          "A",
+          "Pending.\nReview recommendations",
+          "/optimization"
+        ],
+        [
+          "A",
+          "Pending.\nAdd an active monitoring rule",
+          "/monitoring"
+        ],
+        [
+          "A",
+          "Pending.\nGenerate a report",
+          "/reports"
+        ],
+        [
+          "A",
+          "Explore the synthetic demo",
+          "/demo"
+        ],
+        [
+          "A",
+          "Open monitoring",
+          "/monitoring"
+        ],
+        [
+          "A",
+          "Organization · trial · active · 0 B of 75 MiB",
+          "/subscription"
+        ],
+        [
+          "A",
+          "Compare scan history",
+          "/time-machine"
+        ],
+        [
+          "A",
+          "Upload Dataset",
+          "/upload"
+        ],
+        [
+          "BUTTON",
+          "Upload Dataset",
+          ""
+        ]
+      ],
+      "violations": []
+    },
+    "upload": {
+      "widths": {
+        "360": 360,
+        "390": 390,
+        "768": 768,
+        "1024": 1024,
+        "1366": 1366,
+        "1440": 1440,
+        "1920": 1920
+      },
+      "controls": [
+        [
+          "A",
+          "Skip to workspace",
+          "#workspace-content"
+        ],
+        [
+          "A",
+          "DataDoctor AI\nDATA SCIENTIST SUITE",
+          "/"
+        ],
+        [
+          "SELECT",
+          "Workspace",
+          ""
+        ],
+        [
+          "A",
+          "Executive report",
+          "/executive"
+        ],
+        [
+          "A",
+          "Dashboard",
+          "/dashboard"
+        ],
+        [
+          "A",
+          "1. Upload Dataset",
+          "/upload"
+        ],
+        [
+          "A",
+          "2. Data Explorer",
+          "/explorer"
+        ],
+        [
+          "A",
+          "3. Health Report",
+          "/health-report"
+        ],
+        [
+          "A",
+          "4. Class Imbalance",
+          "/imbalance"
+        ],
+        [
+          "A",
+          "5. Fairness & Bias",
+          "/fairness"
+        ],
+        [
+          "A",
+          "6. ML Diagnostics",
+          "/diagnostics"
+        ],
+        [
+          "A",
+          "7. Optimization Studio",
+          "/optimization"
+        ],
+        [
+          "A",
+          "8. Model Comparison",
+          "/comparison"
+        ],
+        [
+          "A",
+          "AI Assistant",
+          "/assistant"
+        ],
+        [
+          "A",
+          "Reports & Exports",
+          "/reports"
+        ],
+        [
+          "A",
+          "Monitoring & incidents",
+          "/monitoring"
+        ],
+        [
+          "A",
+          "Data Time Machine",
+          "/time-machine"
+        ],
+        [
+          "A",
+          "Notifications",
+          "/notifications"
+        ],
+        [
+          "A",
+          "Workspaces & team",
+          "/team"
+        ],
+        [
+          "A",
+          "Usage & subscription",
+          "/subscription"
+        ],
+        [
+          "A",
+          "Settings",
+          "/settings"
+        ],
+        [
+          "BUTTON",
+          "Sign out",
+          ""
+        ],
+        [
+          "BUTTON",
+          "Dark theme",
+          ""
+        ],
+        [
+          "INPUT",
+          "Dataset Display Name",
+          ""
+        ],
+        [
+          "SELECT",
+          "ML Task Mode",
+          ""
+        ],
+        [
+          "INPUT",
+          "Default Target Column (optional)",
+          ""
+        ],
+        [
+          "INPUT",
+          "Sensitive Group Column (optional)",
+          ""
+        ],
+        [
+          "BUTTON",
+          "Ingest & Profile Dataset",
+          ""
+        ]
+      ],
+      "violations": []
+    },
+    "explorer": {
+      "widths": {
+        "360": 360,
+        "390": 390,
+        "768": 768,
+        "1024": 1024,
+        "1366": 1366,
+        "1440": 1440,
+        "1920": 1920
+      },
+      "controls": [
+        [
+          "A",
+          "Skip to workspace",
+          "#workspace-content"
+        ],
+        [
+          "A",
+          "DataDoctor AI\nDATA SCIENTIST SUITE",
+          "/"
+        ],
+        [
+          "SELECT",
+          "Workspace",
+          ""
+        ],
+        [
+          "A",
+          "Executive report",
+          "/executive"
+        ],
+        [
+          "A",
+          "Dashboard",
+          "/dashboard"
+        ],
+        [
+          "A",
+          "1. Upload Dataset",
+          "/upload"
+        ],
+        [
+          "A",
+          "2. Data Explorer",
+          "/explorer"
+        ],
+        [
+          "A",
+          "3. Health Report",
+          "/health-report"
+        ],
+        [
+          "A",
+          "4. Class Imbalance",
+          "/imbalance"
+        ],
+        [
+          "A",
+          "5. Fairness & Bias",
+          "/fairness"
+        ],
+        [
+          "A",
+          "6. ML Diagnostics",
+          "/diagnostics"
+        ],
+        [
+          "A",
+          "7. Optimization Studio",
+          "/optimization"
+        ],
+        [
+          "A",
+          "8. Model Comparison",
+          "/comparison"
+        ],
+        [
+          "A",
+          "AI Assistant",
+          "/assistant"
+        ],
+        [
+          "A",
+          "Reports & Exports",
+          "/reports"
+        ],
+        [
+          "A",
+          "Monitoring & incidents",
+          "/monitoring"
+        ],
+        [
+          "A",
+          "Data Time Machine",
+          "/time-machine"
+        ],
+        [
+          "A",
+          "Notifications",
+          "/notifications"
+        ],
+        [
+          "A",
+          "Workspaces & team",
+          "/team"
+        ],
+        [
+          "A",
+          "Usage & subscription",
+          "/subscription"
+        ],
+        [
+          "A",
+          "Settings",
+          "/settings"
+        ],
+        [
+          "BUTTON",
+          "Sign out",
+          ""
+        ],
+        [
+          "BUTTON",
+          "Dark theme",
+          ""
+        ],
+        [
+          "SELECT",
+          "Select active dataset",
+          ""
+        ],
+        [
+          "INPUT",
+          "Filter rows",
+          ""
+        ],
+        [
+          "SELECT",
+          "Dataset version",
+          ""
+        ],
+        [
+          "BUTTON",
+          "CSV",
+          ""
+        ],
+        [
+          "BUTTON",
+          "XLSX",
+          ""
+        ],
+        [
+          "BUTTON",
+          "customer_age\nnumeric_continuous · float64\n0.83% null\n47",
+          ""
+        ],
+        [
+          "BUTTON",
+          "monthly_spend\nnumeric_continuous · float64\n120 uniq",
+          ""
+        ],
+        [
+          "BUTTON",
+          "tenure_months\nnumeric_continuous · int64\n50 uniq",
+          ""
+        ],
+        [
+          "BUTTON",
+          "city\ncategorical · object\n4 uniq",
+          ""
+        ],
+        [
+          "BUTTON",
+          "plan\ncategorical · object\n3 uniq",
+          ""
+        ],
+        [
+          "BUTTON",
+          "gender_group\ncategorical · object\n2 uniq",
+          ""
+        ],
+        [
+          "BUTTON",
+          "churn\nboolean · int64\n2 uniq",
+          ""
+        ],
+        [
+          "BUTTON",
+          "Prev",
+          ""
+        ],
+        [
+          "BUTTON",
+          "Next",
+          ""
+        ],
+        [
+          "BUTTON",
+          "customer_age",
+          ""
+        ],
+        [
+          "BUTTON",
+          "monthly_spend",
+          ""
+        ],
+        [
+          "BUTTON",
+          "tenure_months",
+          ""
+        ],
+        [
+          "BUTTON",
+          "city",
+          ""
+        ],
+        [
+          "BUTTON",
+          "plan",
+          ""
+        ],
+        [
+          "BUTTON",
+          "gender_group",
+          ""
+        ],
+        [
+          "BUTTON",
+          "churn",
+          ""
+        ]
+      ],
+      "violations": []
+    },
+    "health": {
+      "widths": {
+        "360": 360,
+        "390": 390,
+        "768": 768,
+        "1024": 1024,
+        "1366": 1366,
+        "1440": 1440,
+        "1920": 1920
+      },
+      "controls": [
+        [
+          "A",
+          "Skip to workspace",
+          "#workspace-content"
+        ],
+        [
+          "A",
+          "DataDoctor AI\nDATA SCIENTIST SUITE",
+          "/"
+        ],
+        [
+          "SELECT",
+          "Workspace",
+          ""
+        ],
+        [
+          "A",
+          "Executive report",
+          "/executive"
+        ],
+        [
+          "A",
+          "Dashboard",
+          "/dashboard"
+        ],
+        [
+          "A",
+          "1. Upload Dataset",
+          "/upload"
+        ],
+        [
+          "A",
+          "2. Data Explorer",
+          "/explorer"
+        ],
+        [
+          "A",
+          "3. Health Report",
+          "/health-report"
+        ],
+        [
+          "A",
+          "4. Class Imbalance",
+          "/imbalance"
+        ],
+        [
+          "A",
+          "5. Fairness & Bias",
+          "/fairness"
+        ],
+        [
+          "A",
+          "6. ML Diagnostics",
+          "/diagnostics"
+        ],
+        [
+          "A",
+          "7. Optimization Studio",
+          "/optimization"
+        ],
+        [
+          "A",
+          "8. Model Comparison",
+          "/comparison"
+        ],
+        [
+          "A",
+          "AI Assistant",
+          "/assistant"
+        ],
+        [
+          "A",
+          "Reports & Exports",
+          "/reports"
+        ],
+        [
+          "A",
+          "Monitoring & incidents",
+          "/monitoring"
+        ],
+        [
+          "A",
+          "Data Time Machine",
+          "/time-machine"
+        ],
+        [
+          "A",
+          "Notifications",
+          "/notifications"
+        ],
+        [
+          "A",
+          "Workspaces & team",
+          "/team"
+        ],
+        [
+          "A",
+          "Usage & subscription",
+          "/subscription"
+        ],
+        [
+          "A",
+          "Settings",
+          "/settings"
+        ],
+        [
+          "BUTTON",
+          "Sign out",
+          ""
+        ],
+        [
+          "BUTTON",
+          "Dark theme",
+          ""
+        ],
+        [
+          "SELECT",
+          "Select active dataset",
+          ""
+        ],
+        [
+          "BUTTON",
+          "Re-run Deep Quality Analysis",
+          ""
+        ],
+        [
+          "SELECT",
+          "Purpose\nBusiness intelligence\nClassification\n",
+          ""
+        ],
+        [
+          "SELECT",
+          "Prediction target\nUnspecified\ncustomer_age\nmo",
+          ""
+        ],
+        [
+          "BUTTON",
+          "Assess readiness",
+          ""
+        ],
+        [
+          "SUMMARY",
+          "How this was scored",
+          ""
+        ],
+        [
+          "SUMMARY",
+          "How this was scored",
+          ""
+        ],
+        [
+          "SUMMARY",
+          "How this was scored",
+          ""
+        ],
+        [
+          "SUMMARY",
+          "How this was scored",
+          ""
+        ],
+        [
+          "SUMMARY",
+          "How this was scored",
+          ""
+        ]
+      ],
+      "violations": []
+    },
+    "imbalance": {
+      "widths": {
+        "360": 360,
+        "390": 390,
+        "768": 768,
+        "1024": 1024,
+        "1366": 1366,
+        "1440": 1440,
+        "1920": 1920
+      },
+      "controls": [
+        [
+          "A",
+          "Skip to workspace",
+          "#workspace-content"
+        ],
+        [
+          "A",
+          "DataDoctor AI\nDATA SCIENTIST SUITE",
+          "/"
+        ],
+        [
+          "SELECT",
+          "Workspace",
+          ""
+        ],
+        [
+          "A",
+          "Executive report",
+          "/executive"
+        ],
+        [
+          "A",
+          "Dashboard",
+          "/dashboard"
+        ],
+        [
+          "A",
+          "1. Upload Dataset",
+          "/upload"
+        ],
+        [
+          "A",
+          "2. Data Explorer",
+          "/explorer"
+        ],
+        [
+          "A",
+          "3. Health Report",
+          "/health-report"
+        ],
+        [
+          "A",
+          "4. Class Imbalance",
+          "/imbalance"
+        ],
+        [
+          "A",
+          "5. Fairness & Bias",
+          "/fairness"
+        ],
+        [
+          "A",
+          "6. ML Diagnostics",
+          "/diagnostics"
+        ],
+        [
+          "A",
+          "7. Optimization Studio",
+          "/optimization"
+        ],
+        [
+          "A",
+          "8. Model Comparison",
+          "/comparison"
+        ],
+        [
+          "A",
+          "AI Assistant",
+          "/assistant"
+        ],
+        [
+          "A",
+          "Reports & Exports",
+          "/reports"
+        ],
+        [
+          "A",
+          "Monitoring & incidents",
+          "/monitoring"
+        ],
+        [
+          "A",
+          "Data Time Machine",
+          "/time-machine"
+        ],
+        [
+          "A",
+          "Notifications",
+          "/notifications"
+        ],
+        [
+          "A",
+          "Workspaces & team",
+          "/team"
+        ],
+        [
+          "A",
+          "Usage & subscription",
+          "/subscription"
+        ],
+        [
+          "A",
+          "Settings",
+          "/settings"
+        ],
+        [
+          "BUTTON",
+          "Sign out",
+          ""
+        ],
+        [
+          "BUTTON",
+          "Dark theme",
+          ""
+        ],
+        [
+          "SELECT",
+          "Select active dataset",
+          ""
+        ],
+        [
+          "SELECT",
+          "Target Column",
+          ""
+        ],
+        [
+          "INPUT",
+          "Benchmark resampling inside stratified CV tra",
+          ""
+        ],
+        [
+          "BUTTON",
+          "Class Weights (balanced)",
+          ""
+        ],
+        [
+          "BUTTON",
+          "Random Oversampling",
+          ""
+        ],
+        [
+          "BUTTON",
+          "Random Undersampling",
+          ""
+        ],
+        [
+          "BUTTON",
+          "SMOTE",
+          ""
+        ],
+        [
+          "BUTTON",
+          "SMOTENC (Mixed Cat+Num)",
+          ""
+        ],
+        [
+          "BUTTON",
+          "ADASYN",
+          ""
+        ],
+        [
+          "BUTTON",
+          "Run Imbalance Analysis",
+          ""
+        ],
+        [
+          "SELECT",
+          "Resampling chart method",
+          ""
+        ]
+      ],
+      "violations": []
+    },
+    "fairness": {
+      "widths": {
+        "360": 360,
+        "390": 390,
+        "768": 768,
+        "1024": 1024,
+        "1366": 1366,
+        "1440": 1440,
+        "1920": 1920
+      },
+      "controls": [
+        [
+          "A",
+          "Skip to workspace",
+          "#workspace-content"
+        ],
+        [
+          "A",
+          "DataDoctor AI\nDATA SCIENTIST SUITE",
+          "/"
+        ],
+        [
+          "SELECT",
+          "Workspace",
+          ""
+        ],
+        [
+          "A",
+          "Executive report",
+          "/executive"
+        ],
+        [
+          "A",
+          "Dashboard",
+          "/dashboard"
+        ],
+        [
+          "A",
+          "1. Upload Dataset",
+          "/upload"
+        ],
+        [
+          "A",
+          "2. Data Explorer",
+          "/explorer"
+        ],
+        [
+          "A",
+          "3. Health Report",
+          "/health-report"
+        ],
+        [
+          "A",
+          "4. Class Imbalance",
+          "/imbalance"
+        ],
+        [
+          "A",
+          "5. Fairness & Bias",
+          "/fairness"
+        ],
+        [
+          "A",
+          "6. ML Diagnostics",
+          "/diagnostics"
+        ],
+        [
+          "A",
+          "7. Optimization Studio",
+          "/optimization"
+        ],
+        [
+          "A",
+          "8. Model Comparison",
+          "/comparison"
+        ],
+        [
+          "A",
+          "AI Assistant",
+          "/assistant"
+        ],
+        [
+          "A",
+          "Reports & Exports",
+          "/reports"
+        ],
+        [
+          "A",
+          "Monitoring & incidents",
+          "/monitoring"
+        ],
+        [
+          "A",
+          "Data Time Machine",
+          "/time-machine"
+        ],
+        [
+          "A",
+          "Notifications",
+          "/notifications"
+        ],
+        [
+          "A",
+          "Workspaces & team",
+          "/team"
+        ],
+        [
+          "A",
+          "Usage & subscription",
+          "/subscription"
+        ],
+        [
+          "A",
+          "Settings",
+          "/settings"
+        ],
+        [
+          "BUTTON",
+          "Sign out",
+          ""
+        ],
+        [
+          "BUTTON",
+          "Dark theme",
+          ""
+        ],
+        [
+          "SELECT",
+          "Select active dataset",
+          ""
+        ],
+        [
+          "SELECT",
+          "Sensitive Attribute Column",
+          ""
+        ],
+        [
+          "SELECT",
+          "Target Column (optional)",
+          ""
+        ],
+        [
+          "INPUT",
+          "Positive Label Override (optional)",
+          ""
+        ],
+        [
+          "BUTTON",
+          "Run Fairness Audit",
+          ""
+        ]
+      ],
+      "violations": []
+    },
+    "diagnostics": {
+      "widths": {
+        "360": 360,
+        "390": 390,
+        "768": 768,
+        "1024": 1024,
+        "1366": 1366,
+        "1440": 1440,
+        "1920": 1920
+      },
+      "controls": [
+        [
+          "A",
+          "Skip to workspace",
+          "#workspace-content"
+        ],
+        [
+          "A",
+          "DataDoctor AI\nDATA SCIENTIST SUITE",
+          "/"
+        ],
+        [
+          "SELECT",
+          "Workspace",
+          ""
+        ],
+        [
+          "A",
+          "Executive report",
+          "/executive"
+        ],
+        [
+          "A",
+          "Dashboard",
+          "/dashboard"
+        ],
+        [
+          "A",
+          "1. Upload Dataset",
+          "/upload"
+        ],
+        [
+          "A",
+          "2. Data Explorer",
+          "/explorer"
+        ],
+        [
+          "A",
+          "3. Health Report",
+          "/health-report"
+        ],
+        [
+          "A",
+          "4. Class Imbalance",
+          "/imbalance"
+        ],
+        [
+          "A",
+          "5. Fairness & Bias",
+          "/fairness"
+        ],
+        [
+          "A",
+          "6. ML Diagnostics",
+          "/diagnostics"
+        ],
+        [
+          "A",
+          "7. Optimization Studio",
+          "/optimization"
+        ],
+        [
+          "A",
+          "8. Model Comparison",
+          "/comparison"
+        ],
+        [
+          "A",
+          "AI Assistant",
+          "/assistant"
+        ],
+        [
+          "A",
+          "Reports & Exports",
+          "/reports"
+        ],
+        [
+          "A",
+          "Monitoring & incidents",
+          "/monitoring"
+        ],
+        [
+          "A",
+          "Data Time Machine",
+          "/time-machine"
+        ],
+        [
+          "A",
+          "Notifications",
+          "/notifications"
+        ],
+        [
+          "A",
+          "Workspaces & team",
+          "/team"
+        ],
+        [
+          "A",
+          "Usage & subscription",
+          "/subscription"
+        ],
+        [
+          "A",
+          "Settings",
+          "/settings"
+        ],
+        [
+          "BUTTON",
+          "Sign out",
+          ""
+        ],
+        [
+          "BUTTON",
+          "Dark theme",
+          ""
+        ],
+        [
+          "SELECT",
+          "Select active dataset",
+          ""
+        ],
+        [
+          "SELECT",
+          "Target Column",
+          ""
+        ],
+        [
+          "SELECT",
+          "Task Type",
+          ""
+        ],
+        [
+          "SELECT",
+          "Train-Fold Imbalance",
+          ""
+        ],
+        [
+          "SELECT",
+          "Experiment Role",
+          ""
+        ],
+        [
+          "SELECT",
+          "CV Folds",
+          ""
+        ],
+        [
+          "SELECT",
+          "Evaluation split",
+          ""
+        ],
+        [
+          "BUTTON",
+          "Logistic Regression",
+          ""
+        ],
+        [
+          "BUTTON",
+          "Decision Tree",
+          ""
+        ],
+        [
+          "BUTTON",
+          "Random Forest",
+          ""
+        ],
+        [
+          "BUTTON",
+          "Gradient Boosting",
+          ""
+        ],
+        [
+          "BUTTON",
+          "XGBoost",
+          ""
+        ],
+        [
+          "INPUT",
+          "Hyperparameter Search",
+          ""
+        ],
+        [
+          "BUTTON",
+          "Train & Diagnose Models",
+          ""
+        ],
+        [
+          "BUTTON",
+          "Load prediction history",
+          ""
+        ]
+      ],
+      "violations": []
+    },
+    "optimization": {
+      "widths": {
+        "360": 360,
+        "390": 390,
+        "768": 768,
+        "1024": 1024,
+        "1366": 1366,
+        "1440": 1440,
+        "1920": 1920
+      },
+      "controls": [
+        [
+          "A",
+          "Skip to workspace",
+          "#workspace-content"
+        ],
+        [
+          "A",
+          "DataDoctor AI\nDATA SCIENTIST SUITE",
+          "/"
+        ],
+        [
+          "SELECT",
+          "Workspace",
+          ""
+        ],
+        [
+          "A",
+          "Executive report",
+          "/executive"
+        ],
+        [
+          "A",
+          "Dashboard",
+          "/dashboard"
+        ],
+        [
+          "A",
+          "1. Upload Dataset",
+          "/upload"
+        ],
+        [
+          "A",
+          "2. Data Explorer",
+          "/explorer"
+        ],
+        [
+          "A",
+          "3. Health Report",
+          "/health-report"
+        ],
+        [
+          "A",
+          "4. Class Imbalance",
+          "/imbalance"
+        ],
+        [
+          "A",
+          "5. Fairness & Bias",
+          "/fairness"
+        ],
+        [
+          "A",
+          "6. ML Diagnostics",
+          "/diagnostics"
+        ],
+        [
+          "A",
+          "7. Optimization Studio",
+          "/optimization"
+        ],
+        [
+          "A",
+          "8. Model Comparison",
+          "/comparison"
+        ],
+        [
+          "A",
+          "AI Assistant",
+          "/assistant"
+        ],
+        [
+          "A",
+          "Reports & Exports",
+          "/reports"
+        ],
+        [
+          "A",
+          "Monitoring & incidents",
+          "/monitoring"
+        ],
+        [
+          "A",
+          "Data Time Machine",
+          "/time-machine"
+        ],
+        [
+          "A",
+          "Notifications",
+          "/notifications"
+        ],
+        [
+          "A",
+          "Workspaces & team",
+          "/team"
+        ],
+        [
+          "A",
+          "Usage & subscription",
+          "/subscription"
+        ],
+        [
+          "A",
+          "Settings",
+          "/settings"
+        ],
+        [
+          "BUTTON",
+          "Sign out",
+          ""
+        ],
+        [
+          "BUTTON",
+          "Dark theme",
+          ""
+        ],
+        [
+          "SELECT",
+          "Select active dataset",
+          ""
+        ],
+        [
+          "SUMMARY",
+          "WARNING · Missing values · 1 records · customer_age",
+          ""
+        ],
+        [
+          "SUMMARY",
+          "INFO · Skewed distribution · 120 records · churn",
+          ""
+        ],
+        [
+          "SUMMARY",
+          "WARNING · Unequal class frequencies · 120 records · chu",
+          ""
+        ],
+        [
+          "BUTTON",
+          "Mark recommendations reviewed",
+          ""
+        ],
+        [
+          "BUTTON",
+          "Load Recommended",
+          ""
+        ],
+        [
+          "INPUT",
+          "Pipeline Strategy Label",
+          ""
+        ],
+        [
+          "SELECT",
+          "Target Column (excluded from feature transfor",
+          ""
+        ],
+        [
+          "SELECT",
+          "Transformation category",
+          ""
+        ],
+        [
+          "SELECT",
+          "Transformation method",
+          ""
+        ],
+        [
+          "BUTTON",
+          "Add Step",
+          ""
+        ],
+        [
+          "BUTTON",
+          "Remove step",
+          ""
+        ],
+        [
+          "BUTTON",
+          "Remove step",
+          ""
+        ],
+        [
+          "BUTTON",
+          "Preview Impact",
+          ""
+        ],
+        [
+          "BUTTON",
+          "Apply Optimization & Save Version",
+          ""
+        ]
+      ],
+      "violations": []
+    },
+    "preview": {
+      "widths": {
+        "360": 360,
+        "390": 390,
+        "768": 768,
+        "1024": 1024,
+        "1366": 1366,
+        "1440": 1440,
+        "1920": 1920
+      },
+      "controls": [
+        [
+          "A",
+          "Skip to workspace",
+          "#workspace-content"
+        ],
+        [
+          "A",
+          "DataDoctor AI\nDATA SCIENTIST SUITE",
+          "/"
+        ],
+        [
+          "SELECT",
+          "Workspace",
+          ""
+        ],
+        [
+          "A",
+          "Executive report",
+          "/executive"
+        ],
+        [
+          "A",
+          "Dashboard",
+          "/dashboard"
+        ],
+        [
+          "A",
+          "1. Upload Dataset",
+          "/upload"
+        ],
+        [
+          "A",
+          "2. Data Explorer",
+          "/explorer"
+        ],
+        [
+          "A",
+          "3. Health Report",
+          "/health-report"
+        ],
+        [
+          "A",
+          "4. Class Imbalance",
+          "/imbalance"
+        ],
+        [
+          "A",
+          "5. Fairness & Bias",
+          "/fairness"
+        ],
+        [
+          "A",
+          "6. ML Diagnostics",
+          "/diagnostics"
+        ],
+        [
+          "A",
+          "7. Optimization Studio",
+          "/optimization"
+        ],
+        [
+          "A",
+          "8. Model Comparison",
+          "/comparison"
+        ],
+        [
+          "A",
+          "AI Assistant",
+          "/assistant"
+        ],
+        [
+          "A",
+          "Reports & Exports",
+          "/reports"
+        ],
+        [
+          "A",
+          "Monitoring & incidents",
+          "/monitoring"
+        ],
+        [
+          "A",
+          "Data Time Machine",
+          "/time-machine"
+        ],
+        [
+          "A",
+          "Notifications",
+          "/notifications"
+        ],
+        [
+          "A",
+          "Workspaces & team",
+          "/team"
+        ],
+        [
+          "A",
+          "Usage & subscription",
+          "/subscription"
+        ],
+        [
+          "A",
+          "Settings",
+          "/settings"
+        ],
+        [
+          "BUTTON",
+          "Sign out",
+          ""
+        ],
+        [
+          "BUTTON",
+          "Dark theme",
+          ""
+        ],
+        [
+          "SELECT",
+          "Select active dataset",
+          ""
+        ],
+        [
+          "SUMMARY",
+          "WARNING · Missing values · 1 records · customer_age",
+          ""
+        ],
+        [
+          "SUMMARY",
+          "INFO · Skewed distribution · 120 records · churn",
+          ""
+        ],
+        [
+          "SUMMARY",
+          "WARNING · Unequal class frequencies · 120 records · chu",
+          ""
+        ],
+        [
+          "BUTTON",
+          "Reviewed on this device · Undo",
+          ""
+        ],
+        [
+          "BUTTON",
+          "Load Recommended",
+          ""
+        ],
+        [
+          "INPUT",
+          "Pipeline Strategy Label",
+          ""
+        ],
+        [
+          "SELECT",
+          "Target Column (excluded from feature transfor",
+          ""
+        ],
+        [
+          "SELECT",
+          "Transformation category",
+          ""
+        ],
+        [
+          "SELECT",
+          "Transformation method",
+          ""
+        ],
+        [
+          "BUTTON",
+          "Add Step",
+          ""
+        ],
+        [
+          "BUTTON",
+          "Remove step",
+          ""
+        ],
+        [
+          "BUTTON",
+          "Remove step",
+          ""
+        ],
+        [
+          "BUTTON",
+          "Preview Impact",
+          ""
+        ],
+        [
+          "BUTTON",
+          "Apply Optimization & Save Version",
+          ""
+        ]
+      ],
+      "violations": []
+    },
+    "comparison": {
+      "widths": {
+        "360": 360,
+        "390": 390,
+        "768": 768,
+        "1024": 1024,
+        "1366": 1366,
+        "1440": 1440,
+        "1920": 1920
+      },
+      "controls": [
+        [
+          "A",
+          "Skip to workspace",
+          "#workspace-content"
+        ],
+        [
+          "A",
+          "DataDoctor AI\nDATA SCIENTIST SUITE",
+          "/"
+        ],
+        [
+          "SELECT",
+          "Workspace",
+          ""
+        ],
+        [
+          "A",
+          "Executive report",
+          "/executive"
+        ],
+        [
+          "A",
+          "Dashboard",
+          "/dashboard"
+        ],
+        [
+          "A",
+          "1. Upload Dataset",
+          "/upload"
+        ],
+        [
+          "A",
+          "2. Data Explorer",
+          "/explorer"
+        ],
+        [
+          "A",
+          "3. Health Report",
+          "/health-report"
+        ],
+        [
+          "A",
+          "4. Class Imbalance",
+          "/imbalance"
+        ],
+        [
+          "A",
+          "5. Fairness & Bias",
+          "/fairness"
+        ],
+        [
+          "A",
+          "6. ML Diagnostics",
+          "/diagnostics"
+        ],
+        [
+          "A",
+          "7. Optimization Studio",
+          "/optimization"
+        ],
+        [
+          "A",
+          "8. Model Comparison",
+          "/comparison"
+        ],
+        [
+          "A",
+          "AI Assistant",
+          "/assistant"
+        ],
+        [
+          "A",
+          "Reports & Exports",
+          "/reports"
+        ],
+        [
+          "A",
+          "Monitoring & incidents",
+          "/monitoring"
+        ],
+        [
+          "A",
+          "Data Time Machine",
+          "/time-machine"
+        ],
+        [
+          "A",
+          "Notifications",
+          "/notifications"
+        ],
+        [
+          "A",
+          "Workspaces & team",
+          "/team"
+        ],
+        [
+          "A",
+          "Usage & subscription",
+          "/subscription"
+        ],
+        [
+          "A",
+          "Settings",
+          "/settings"
+        ],
+        [
+          "BUTTON",
+          "Sign out",
+          ""
+        ],
+        [
+          "BUTTON",
+          "Dark theme",
+          ""
+        ],
+        [
+          "SELECT",
+          "Select active dataset",
+          ""
+        ],
+        [
+          "BUTTON",
+          "Refresh Comparison",
+          ""
+        ]
+      ],
+      "violations": []
+    },
+    "assistant": {
+      "widths": {
+        "360": 360,
+        "390": 390,
+        "768": 768,
+        "1024": 1024,
+        "1366": 1366,
+        "1440": 1440,
+        "1920": 1920
+      },
+      "controls": [
+        [
+          "A",
+          "Skip to workspace",
+          "#workspace-content"
+        ],
+        [
+          "A",
+          "DataDoctor AI\nDATA SCIENTIST SUITE",
+          "/"
+        ],
+        [
+          "SELECT",
+          "Workspace",
+          ""
+        ],
+        [
+          "A",
+          "Executive report",
+          "/executive"
+        ],
+        [
+          "A",
+          "Dashboard",
+          "/dashboard"
+        ],
+        [
+          "A",
+          "1. Upload Dataset",
+          "/upload"
+        ],
+        [
+          "A",
+          "2. Data Explorer",
+          "/explorer"
+        ],
+        [
+          "A",
+          "3. Health Report",
+          "/health-report"
+        ],
+        [
+          "A",
+          "4. Class Imbalance",
+          "/imbalance"
+        ],
+        [
+          "A",
+          "5. Fairness & Bias",
+          "/fairness"
+        ],
+        [
+          "A",
+          "6. ML Diagnostics",
+          "/diagnostics"
+        ],
+        [
+          "A",
+          "7. Optimization Studio",
+          "/optimization"
+        ],
+        [
+          "A",
+          "8. Model Comparison",
+          "/comparison"
+        ],
+        [
+          "A",
+          "AI Assistant",
+          "/assistant"
+        ],
+        [
+          "A",
+          "Reports & Exports",
+          "/reports"
+        ],
+        [
+          "A",
+          "Monitoring & incidents",
+          "/monitoring"
+        ],
+        [
+          "A",
+          "Data Time Machine",
+          "/time-machine"
+        ],
+        [
+          "A",
+          "Notifications",
+          "/notifications"
+        ],
+        [
+          "A",
+          "Workspaces & team",
+          "/team"
+        ],
+        [
+          "A",
+          "Usage & subscription",
+          "/subscription"
+        ],
+        [
+          "A",
+          "Settings",
+          "/settings"
+        ],
+        [
+          "BUTTON",
+          "Sign out",
+          ""
+        ],
+        [
+          "BUTTON",
+          "Dark theme",
+          ""
+        ],
+        [
+          "SELECT",
+          "Select active dataset",
+          ""
+        ],
+        [
+          "SELECT",
+          "Diagnostic Focus",
+          ""
+        ],
+        [
+          "INPUT",
+          "Ask a Question About Your Dataset Results",
+          ""
+        ],
+        [
+          "BUTTON",
+          "Explain Results",
+          ""
+        ],
+        [
+          "BUTTON",
+          "Why is this dataset imbalanced and how should we fix it",
+          ""
+        ],
+        [
+          "BUTTON",
+          "Explain the missing values and outliers in my dataset.",
+          ""
+        ],
+        [
+          "BUTTON",
+          "Are my trained models overfitting or underfitting?",
+          ""
+        ],
+        [
+          "BUTTON",
+          "What statistical or Fairlearn fairness risks were found",
+          ""
+        ]
+      ],
+      "violations": []
+    },
+    "executive": {
+      "widths": {
+        "360": 360,
+        "390": 390,
+        "768": 768,
+        "1024": 1024,
+        "1366": 1366,
+        "1440": 1440,
+        "1920": 1920
+      },
+      "controls": [
+        [
+          "A",
+          "Skip to workspace",
+          "#workspace-content"
+        ],
+        [
+          "A",
+          "DataDoctor AI\nDATA SCIENTIST SUITE",
+          "/"
+        ],
+        [
+          "SELECT",
+          "Workspace",
+          ""
+        ],
+        [
+          "A",
+          "Executive report",
+          "/executive"
+        ],
+        [
+          "A",
+          "Dashboard",
+          "/dashboard"
+        ],
+        [
+          "A",
+          "1. Upload Dataset",
+          "/upload"
+        ],
+        [
+          "A",
+          "2. Data Explorer",
+          "/explorer"
+        ],
+        [
+          "A",
+          "3. Health Report",
+          "/health-report"
+        ],
+        [
+          "A",
+          "4. Class Imbalance",
+          "/imbalance"
+        ],
+        [
+          "A",
+          "5. Fairness & Bias",
+          "/fairness"
+        ],
+        [
+          "A",
+          "6. ML Diagnostics",
+          "/diagnostics"
+        ],
+        [
+          "A",
+          "7. Optimization Studio",
+          "/optimization"
+        ],
+        [
+          "A",
+          "8. Model Comparison",
+          "/comparison"
+        ],
+        [
+          "A",
+          "AI Assistant",
+          "/assistant"
+        ],
+        [
+          "A",
+          "Reports & Exports",
+          "/reports"
+        ],
+        [
+          "A",
+          "Monitoring & incidents",
+          "/monitoring"
+        ],
+        [
+          "A",
+          "Data Time Machine",
+          "/time-machine"
+        ],
+        [
+          "A",
+          "Notifications",
+          "/notifications"
+        ],
+        [
+          "A",
+          "Workspaces & team",
+          "/team"
+        ],
+        [
+          "A",
+          "Usage & subscription",
+          "/subscription"
+        ],
+        [
+          "A",
+          "Settings",
+          "/settings"
+        ],
+        [
+          "BUTTON",
+          "Sign out",
+          ""
+        ],
+        [
+          "BUTTON",
+          "Dark theme",
+          ""
+        ],
+        [
+          "SELECT",
+          "Select active dataset",
+          ""
+        ],
+        [
+          "SELECT",
+          "Review period\n7 days\n30 days\n90 days\n180 days",
+          ""
+        ],
+        [
+          "BUTTON",
+          "Export report",
+          ""
+        ],
+        [
+          "SELECT",
+          "Field\ncustomer_age\nmonthly_spend\ntenure_month",
+          ""
+        ],
+        [
+          "SELECT",
+          "Calculation\nmean\nsum\nmedian\ncount\nmissing %",
+          ""
+        ],
+        [
+          "SELECT",
+          "Goal\nAt least\nAt most",
+          ""
+        ],
+        [
+          "INPUT",
+          "Threshold",
+          ""
+        ],
+        [
+          "BUTTON",
+          "Measure metric",
+          ""
+        ]
+      ],
+      "violations": []
+    },
+    "reports": {
+      "widths": {
+        "360": 360,
+        "390": 390,
+        "768": 768,
+        "1024": 1024,
+        "1366": 1366,
+        "1440": 1440,
+        "1920": 1920
+      },
+      "controls": [
+        [
+          "A",
+          "Skip to workspace",
+          "#workspace-content"
+        ],
+        [
+          "A",
+          "DataDoctor AI\nDATA SCIENTIST SUITE",
+          "/"
+        ],
+        [
+          "SELECT",
+          "Workspace",
+          ""
+        ],
+        [
+          "A",
+          "Executive report",
+          "/executive"
+        ],
+        [
+          "A",
+          "Dashboard",
+          "/dashboard"
+        ],
+        [
+          "A",
+          "1. Upload Dataset",
+          "/upload"
+        ],
+        [
+          "A",
+          "2. Data Explorer",
+          "/explorer"
+        ],
+        [
+          "A",
+          "3. Health Report",
+          "/health-report"
+        ],
+        [
+          "A",
+          "4. Class Imbalance",
+          "/imbalance"
+        ],
+        [
+          "A",
+          "5. Fairness & Bias",
+          "/fairness"
+        ],
+        [
+          "A",
+          "6. ML Diagnostics",
+          "/diagnostics"
+        ],
+        [
+          "A",
+          "7. Optimization Studio",
+          "/optimization"
+        ],
+        [
+          "A",
+          "8. Model Comparison",
+          "/comparison"
+        ],
+        [
+          "A",
+          "AI Assistant",
+          "/assistant"
+        ],
+        [
+          "A",
+          "Reports & Exports",
+          "/reports"
+        ],
+        [
+          "A",
+          "Monitoring & incidents",
+          "/monitoring"
+        ],
+        [
+          "A",
+          "Data Time Machine",
+          "/time-machine"
+        ],
+        [
+          "A",
+          "Notifications",
+          "/notifications"
+        ],
+        [
+          "A",
+          "Workspaces & team",
+          "/team"
+        ],
+        [
+          "A",
+          "Usage & subscription",
+          "/subscription"
+        ],
+        [
+          "A",
+          "Settings",
+          "/settings"
+        ],
+        [
+          "BUTTON",
+          "Sign out",
+          ""
+        ],
+        [
+          "BUTTON",
+          "Dark theme",
+          ""
+        ],
+        [
+          "SELECT",
+          "Select active dataset",
+          ""
+        ],
+        [
+          "SELECT",
+          "Report Type",
+          ""
+        ],
+        [
+          "SELECT",
+          "Export Format",
+          ""
+        ],
+        [
+          "SELECT",
+          "Dataset Version",
+          ""
+        ],
+        [
+          "INPUT",
+          "Custom Title (optional)",
+          ""
+        ],
+        [
+          "BUTTON",
+          "Generate Report",
+          ""
+        ],
+        [
+          "BUTTON",
+          "CSV",
+          ""
+        ],
+        [
+          "BUTTON",
+          "XLSX",
+          ""
+        ],
+        [
+          "BUTTON",
+          "JSON",
+          ""
+        ],
+        [
+          "BUTTON",
+          "CSV",
+          ""
+        ],
+        [
+          "BUTTON",
+          "XLSX",
+          ""
+        ],
+        [
+          "BUTTON",
+          "JSON",
+          ""
+        ],
+        [
+          "BUTTON",
+          "Download",
+          ""
+        ],
+        [
+          "BUTTON",
+          "Download",
+          ""
+        ],
+        [
+          "BUTTON",
+          "Download",
+          ""
+        ],
+        [
+          "BUTTON",
+          "Download",
+          ""
+        ]
+      ],
+      "violations": []
+    },
+    "monitoring": {
+      "widths": {
+        "360": 360,
+        "390": 390,
+        "768": 768,
+        "1024": 1024,
+        "1366": 1366,
+        "1440": 1440,
+        "1920": 1920
+      },
+      "controls": [
+        [
+          "A",
+          "Skip to workspace",
+          "#workspace-content"
+        ],
+        [
+          "A",
+          "DataDoctor AI\nDATA SCIENTIST SUITE",
+          "/"
+        ],
+        [
+          "SELECT",
+          "Workspace",
+          ""
+        ],
+        [
+          "A",
+          "Executive report",
+          "/executive"
+        ],
+        [
+          "A",
+          "Dashboard",
+          "/dashboard"
+        ],
+        [
+          "A",
+          "1. Upload Dataset",
+          "/upload"
+        ],
+        [
+          "A",
+          "2. Data Explorer",
+          "/explorer"
+        ],
+        [
+          "A",
+          "3. Health Report",
+          "/health-report"
+        ],
+        [
+          "A",
+          "4. Class Imbalance",
+          "/imbalance"
+        ],
+        [
+          "A",
+          "5. Fairness & Bias",
+          "/fairness"
+        ],
+        [
+          "A",
+          "6. ML Diagnostics",
+          "/diagnostics"
+        ],
+        [
+          "A",
+          "7. Optimization Studio",
+          "/optimization"
+        ],
+        [
+          "A",
+          "8. Model Comparison",
+          "/comparison"
+        ],
+        [
+          "A",
+          "AI Assistant",
+          "/assistant"
+        ],
+        [
+          "A",
+          "Reports & Exports",
+          "/reports"
+        ],
+        [
+          "A",
+          "Monitoring & incidents",
+          "/monitoring"
+        ],
+        [
+          "A",
+          "Data Time Machine",
+          "/time-machine"
+        ],
+        [
+          "A",
+          "Notifications",
+          "/notifications"
+        ],
+        [
+          "A",
+          "Workspaces & team",
+          "/team"
+        ],
+        [
+          "A",
+          "Usage & subscription",
+          "/subscription"
+        ],
+        [
+          "A",
+          "Settings",
+          "/settings"
+        ],
+        [
+          "BUTTON",
+          "Sign out",
+          ""
+        ],
+        [
+          "BUTTON",
+          "Dark theme",
+          ""
+        ],
+        [
+          "SELECT",
+          "Select active dataset",
+          ""
+        ],
+        [
+          "BUTTON",
+          "Refresh",
+          ""
+        ],
+        [
+          "BUTTON",
+          "Test & discover",
+          ""
+        ],
+        [
+          "BUTTON",
+          "Disconnect",
+          ""
+        ],
+        [
+          "INPUT",
+          "Connection name",
+          ""
+        ],
+        [
+          "SELECT",
+          "Approved endpoint\norders-demo · File",
+          ""
+        ],
+        [
+          "BUTTON",
+          "Test & connect",
+          ""
+        ],
+        [
+          "BUTTON",
+          "Scan now",
+          ""
+        ],
+        [
+          "BUTTON",
+          "Pause",
+          ""
+        ],
+        [
+          "BUTTON",
+          "Review validation rules",
+          ""
+        ],
+        [
+          "SUMMARY",
+          "Open incident · Data Autopsy",
+          ""
+        ],
+        [
+          "BUTTON",
+          "Download investigation",
+          ""
+        ],
+        [
+          "BUTTON",
+          "Acknowledge",
+          ""
+        ],
+        [
+          "SUMMARY",
+          "Compare snapshots",
+          ""
+        ],
+        [
+          "SELECT",
+          "",
+          ""
+        ],
+        [
+          "SELECT",
+          "",
+          ""
+        ],
+        [
+          "BUTTON",
+          "",
+          ""
+        ],
+        [
+          "SUMMARY",
+          "Scan history (2)",
+          ""
+        ]
+      ],
+      "violations": []
+    },
+    "time-machine": {
+      "widths": {
+        "360": 360,
+        "390": 390,
+        "768": 768,
+        "1024": 1024,
+        "1366": 1366,
+        "1440": 1440,
+        "1920": 1920
+      },
+      "controls": [
+        [
+          "A",
+          "Skip to workspace",
+          "#workspace-content"
+        ],
+        [
+          "A",
+          "DataDoctor AI\nDATA SCIENTIST SUITE",
+          "/"
+        ],
+        [
+          "SELECT",
+          "Workspace",
+          ""
+        ],
+        [
+          "A",
+          "Executive report",
+          "/executive"
+        ],
+        [
+          "A",
+          "Dashboard",
+          "/dashboard"
+        ],
+        [
+          "A",
+          "1. Upload Dataset",
+          "/upload"
+        ],
+        [
+          "A",
+          "2. Data Explorer",
+          "/explorer"
+        ],
+        [
+          "A",
+          "3. Health Report",
+          "/health-report"
+        ],
+        [
+          "A",
+          "4. Class Imbalance",
+          "/imbalance"
+        ],
+        [
+          "A",
+          "5. Fairness & Bias",
+          "/fairness"
+        ],
+        [
+          "A",
+          "6. ML Diagnostics",
+          "/diagnostics"
+        ],
+        [
+          "A",
+          "7. Optimization Studio",
+          "/optimization"
+        ],
+        [
+          "A",
+          "8. Model Comparison",
+          "/comparison"
+        ],
+        [
+          "A",
+          "AI Assistant",
+          "/assistant"
+        ],
+        [
+          "A",
+          "Reports & Exports",
+          "/reports"
+        ],
+        [
+          "A",
+          "Monitoring & incidents",
+          "/monitoring"
+        ],
+        [
+          "A",
+          "Data Time Machine",
+          "/time-machine"
+        ],
+        [
+          "A",
+          "Notifications",
+          "/notifications"
+        ],
+        [
+          "A",
+          "Workspaces & team",
+          "/team"
+        ],
+        [
+          "A",
+          "Usage & subscription",
+          "/subscription"
+        ],
+        [
+          "A",
+          "Settings",
+          "/settings"
+        ],
+        [
+          "BUTTON",
+          "Sign out",
+          ""
+        ],
+        [
+          "BUTTON",
+          "Dark theme",
+          ""
+        ],
+        [
+          "SELECT",
+          "Select active dataset",
+          ""
+        ],
+        [
+          "A",
+          "Optimization Studio",
+          "/optimization"
+        ],
+        [
+          "SELECT",
+          "Monitor\nOrder fulfilment / import",
+          ""
+        ],
+        [
+          "INPUT",
+          "From (UTC)",
+          ""
+        ],
+        [
+          "INPUT",
+          "Through (UTC)",
+          ""
+        ],
+        [
+          "BUTTON",
+          "Compare selected",
+          ""
+        ],
+        [
+          "INPUT",
+          "Earlier",
+          ""
+        ],
+        [
+          "INPUT",
+          "Later",
+          ""
+        ],
+        [
+          "INPUT",
+          "Earlier",
+          ""
+        ],
+        [
+          "INPUT",
+          "Later",
+          ""
+        ],
+        [
+          "BUTTON",
+          "Export JSON",
+          ""
+        ],
+        [
+          "BUTTON",
+          "Check forecast",
+          ""
+        ]
+      ],
+      "violations": []
+    },
+    "notifications": {
+      "widths": {
+        "360": 360,
+        "390": 390,
+        "768": 768,
+        "1024": 1024,
+        "1366": 1366,
+        "1440": 1440,
+        "1920": 1920
+      },
+      "controls": [
+        [
+          "A",
+          "Skip to workspace",
+          "#workspace-content"
+        ],
+        [
+          "A",
+          "DataDoctor AI\nDATA SCIENTIST SUITE",
+          "/"
+        ],
+        [
+          "SELECT",
+          "Workspace",
+          ""
+        ],
+        [
+          "A",
+          "Executive report",
+          "/executive"
+        ],
+        [
+          "A",
+          "Dashboard",
+          "/dashboard"
+        ],
+        [
+          "A",
+          "1. Upload Dataset",
+          "/upload"
+        ],
+        [
+          "A",
+          "2. Data Explorer",
+          "/explorer"
+        ],
+        [
+          "A",
+          "3. Health Report",
+          "/health-report"
+        ],
+        [
+          "A",
+          "4. Class Imbalance",
+          "/imbalance"
+        ],
+        [
+          "A",
+          "5. Fairness & Bias",
+          "/fairness"
+        ],
+        [
+          "A",
+          "6. ML Diagnostics",
+          "/diagnostics"
+        ],
+        [
+          "A",
+          "7. Optimization Studio",
+          "/optimization"
+        ],
+        [
+          "A",
+          "8. Model Comparison",
+          "/comparison"
+        ],
+        [
+          "A",
+          "AI Assistant",
+          "/assistant"
+        ],
+        [
+          "A",
+          "Reports & Exports",
+          "/reports"
+        ],
+        [
+          "A",
+          "Monitoring & incidents",
+          "/monitoring"
+        ],
+        [
+          "A",
+          "Data Time Machine",
+          "/time-machine"
+        ],
+        [
+          "A",
+          "Notifications",
+          "/notifications"
+        ],
+        [
+          "A",
+          "Workspaces & team",
+          "/team"
+        ],
+        [
+          "A",
+          "Usage & subscription",
+          "/subscription"
+        ],
+        [
+          "A",
+          "Settings",
+          "/settings"
+        ],
+        [
+          "BUTTON",
+          "Sign out",
+          ""
+        ],
+        [
+          "BUTTON",
+          "Dark theme",
+          ""
+        ],
+        [
+          "SELECT",
+          "Select active dataset",
+          ""
+        ],
+        [
+          "BUTTON",
+          "Refresh",
+          ""
+        ],
+        [
+          "BUTTON",
+          "Mark all read",
+          ""
+        ],
+        [
+          "INPUT",
+          "In-app history",
+          ""
+        ],
+        [
+          "INPUT",
+          "Email",
+          ""
+        ],
+        [
+          "INPUT",
+          "Workspace webhook",
+          ""
+        ],
+        [
+          "INPUT",
+          "Daily summary",
+          ""
+        ],
+        [
+          "INPUT",
+          "Weekly health report",
+          ""
+        ],
+        [
+          "SELECT",
+          "Minimum severity\nInfo and above\nWarning and a",
+          ""
+        ],
+        [
+          "SELECT",
+          "From\nOff\n0:00\n1:00\n2:00\n3:00\n4:00\n5:00\n6:00\n7",
+          ""
+        ],
+        [
+          "SELECT",
+          "Until\nOff\n0:00\n1:00\n2:00\n3:00\n4:00\n5:00\n6:00\n",
+          ""
+        ],
+        [
+          "BUTTON",
+          "Save preferences",
+          ""
+        ]
+      ],
+      "violations": []
+    },
+    "team": {
+      "widths": {
+        "360": 360,
+        "390": 390,
+        "768": 768,
+        "1024": 1024,
+        "1366": 1366,
+        "1440": 1440,
+        "1920": 1920
+      },
+      "controls": [
+        [
+          "A",
+          "Skip to workspace",
+          "#workspace-content"
+        ],
+        [
+          "A",
+          "DataDoctor AI\nDATA SCIENTIST SUITE",
+          "/"
+        ],
+        [
+          "SELECT",
+          "Workspace",
+          ""
+        ],
+        [
+          "A",
+          "Executive report",
+          "/executive"
+        ],
+        [
+          "A",
+          "Dashboard",
+          "/dashboard"
+        ],
+        [
+          "A",
+          "1. Upload Dataset",
+          "/upload"
+        ],
+        [
+          "A",
+          "2. Data Explorer",
+          "/explorer"
+        ],
+        [
+          "A",
+          "3. Health Report",
+          "/health-report"
+        ],
+        [
+          "A",
+          "4. Class Imbalance",
+          "/imbalance"
+        ],
+        [
+          "A",
+          "5. Fairness & Bias",
+          "/fairness"
+        ],
+        [
+          "A",
+          "6. ML Diagnostics",
+          "/diagnostics"
+        ],
+        [
+          "A",
+          "7. Optimization Studio",
+          "/optimization"
+        ],
+        [
+          "A",
+          "8. Model Comparison",
+          "/comparison"
+        ],
+        [
+          "A",
+          "AI Assistant",
+          "/assistant"
+        ],
+        [
+          "A",
+          "Reports & Exports",
+          "/reports"
+        ],
+        [
+          "A",
+          "Monitoring & incidents",
+          "/monitoring"
+        ],
+        [
+          "A",
+          "Data Time Machine",
+          "/time-machine"
+        ],
+        [
+          "A",
+          "Notifications",
+          "/notifications"
+        ],
+        [
+          "A",
+          "Workspaces & team",
+          "/team"
+        ],
+        [
+          "A",
+          "Usage & subscription",
+          "/subscription"
+        ],
+        [
+          "A",
+          "Settings",
+          "/settings"
+        ],
+        [
+          "BUTTON",
+          "Sign out",
+          ""
+        ],
+        [
+          "BUTTON",
+          "Dark theme",
+          ""
+        ],
+        [
+          "SELECT",
+          "Select active dataset",
+          ""
+        ],
+        [
+          "INPUT",
+          "Teammate email",
+          ""
+        ],
+        [
+          "SELECT",
+          "Invitation role",
+          ""
+        ],
+        [
+          "BUTTON",
+          "Generate invitation",
+          ""
+        ],
+        [
+          "INPUT",
+          "Organization",
+          ""
+        ],
+        [
+          "BUTTON",
+          "Create organization",
+          ""
+        ],
+        [
+          "INPUT",
+          "Workspace",
+          ""
+        ],
+        [
+          "BUTTON",
+          "Create workspace",
+          ""
+        ],
+        [
+          "INPUT",
+          "Invitation code",
+          ""
+        ],
+        [
+          "BUTTON",
+          "Join workspace",
+          ""
+        ]
+      ],
+      "violations": []
+    },
+    "subscription": {
+      "widths": {
+        "360": 360,
+        "390": 390,
+        "768": 768,
+        "1024": 1024,
+        "1366": 1366,
+        "1440": 1440,
+        "1920": 1920
+      },
+      "controls": [
+        [
+          "A",
+          "Skip to workspace",
+          "#workspace-content"
+        ],
+        [
+          "A",
+          "DataDoctor AI\nDATA SCIENTIST SUITE",
+          "/"
+        ],
+        [
+          "SELECT",
+          "Workspace",
+          ""
+        ],
+        [
+          "A",
+          "Executive report",
+          "/executive"
+        ],
+        [
+          "A",
+          "Dashboard",
+          "/dashboard"
+        ],
+        [
+          "A",
+          "1. Upload Dataset",
+          "/upload"
+        ],
+        [
+          "A",
+          "2. Data Explorer",
+          "/explorer"
+        ],
+        [
+          "A",
+          "3. Health Report",
+          "/health-report"
+        ],
+        [
+          "A",
+          "4. Class Imbalance",
+          "/imbalance"
+        ],
+        [
+          "A",
+          "5. Fairness & Bias",
+          "/fairness"
+        ],
+        [
+          "A",
+          "6. ML Diagnostics",
+          "/diagnostics"
+        ],
+        [
+          "A",
+          "7. Optimization Studio",
+          "/optimization"
+        ],
+        [
+          "A",
+          "8. Model Comparison",
+          "/comparison"
+        ],
+        [
+          "A",
+          "AI Assistant",
+          "/assistant"
+        ],
+        [
+          "A",
+          "Reports & Exports",
+          "/reports"
+        ],
+        [
+          "A",
+          "Monitoring & incidents",
+          "/monitoring"
+        ],
+        [
+          "A",
+          "Data Time Machine",
+          "/time-machine"
+        ],
+        [
+          "A",
+          "Notifications",
+          "/notifications"
+        ],
+        [
+          "A",
+          "Workspaces & team",
+          "/team"
+        ],
+        [
+          "A",
+          "Usage & subscription",
+          "/subscription"
+        ],
+        [
+          "A",
+          "Settings",
+          "/settings"
+        ],
+        [
+          "BUTTON",
+          "Sign out",
+          ""
+        ],
+        [
+          "BUTTON",
+          "Dark theme",
+          ""
+        ],
+        [
+          "SELECT",
+          "Select active dataset",
+          ""
+        ],
+        [
+          "SELECT",
+          "Plan\nstarter\nprofessional\nbusiness\nenterprise",
+          ""
+        ],
+        [
+          "SELECT",
+          "Term\nmonthly\nannual",
+          ""
+        ],
+        [
+          "BUTTON",
+          "Submit request",
+          ""
+        ]
+      ],
+      "violations": []
+    },
+    "settings": {
+      "widths": {
+        "360": 360,
+        "390": 390,
+        "768": 768,
+        "1024": 1024,
+        "1366": 1366,
+        "1440": 1440,
+        "1920": 1920
+      },
+      "controls": [
+        [
+          "A",
+          "Skip to workspace",
+          "#workspace-content"
+        ],
+        [
+          "A",
+          "DataDoctor AI\nDATA SCIENTIST SUITE",
+          "/"
+        ],
+        [
+          "SELECT",
+          "Workspace",
+          ""
+        ],
+        [
+          "A",
+          "Executive report",
+          "/executive"
+        ],
+        [
+          "A",
+          "Dashboard",
+          "/dashboard"
+        ],
+        [
+          "A",
+          "1. Upload Dataset",
+          "/upload"
+        ],
+        [
+          "A",
+          "2. Data Explorer",
+          "/explorer"
+        ],
+        [
+          "A",
+          "3. Health Report",
+          "/health-report"
+        ],
+        [
+          "A",
+          "4. Class Imbalance",
+          "/imbalance"
+        ],
+        [
+          "A",
+          "5. Fairness & Bias",
+          "/fairness"
+        ],
+        [
+          "A",
+          "6. ML Diagnostics",
+          "/diagnostics"
+        ],
+        [
+          "A",
+          "7. Optimization Studio",
+          "/optimization"
+        ],
+        [
+          "A",
+          "8. Model Comparison",
+          "/comparison"
+        ],
+        [
+          "A",
+          "AI Assistant",
+          "/assistant"
+        ],
+        [
+          "A",
+          "Reports & Exports",
+          "/reports"
+        ],
+        [
+          "A",
+          "Monitoring & incidents",
+          "/monitoring"
+        ],
+        [
+          "A",
+          "Data Time Machine",
+          "/time-machine"
+        ],
+        [
+          "A",
+          "Notifications",
+          "/notifications"
+        ],
+        [
+          "A",
+          "Workspaces & team",
+          "/team"
+        ],
+        [
+          "A",
+          "Usage & subscription",
+          "/subscription"
+        ],
+        [
+          "A",
+          "Settings",
+          "/settings"
+        ],
+        [
+          "BUTTON",
+          "Sign out",
+          ""
+        ],
+        [
+          "BUTTON",
+          "Dark theme",
+          ""
+        ],
+        [
+          "SELECT",
+          "Select active dataset",
+          ""
+        ],
+        [
+          "SUMMARY",
+          "Request account deletion",
+          ""
+        ],
+        [
+          "INPUT",
+          "",
+          ""
+        ],
+        [
+          "BUTTON",
+          "",
+          ""
+        ],
+        [
+          "INPUT",
+          "Review new uploads after (days)",
+          ""
+        ],
+        [
+          "BUTTON",
+          "Save Policy",
+          ""
+        ],
+        [
+          "BUTTON",
+          "Active",
+          ""
+        ],
+        [
+          "BUTTON",
+          "Delete",
+          ""
+        ]
+      ],
+      "violations": []
+    },
+    "platform": {
+      "widths": {
+        "360": 360,
+        "390": 390,
+        "768": 768,
+        "1024": 1024,
+        "1366": 1366,
+        "1440": 1440,
+        "1920": 1920
+      },
+      "controls": [
+        [
+          "A",
+          "Skip to workspace",
+          "#workspace-content"
+        ],
+        [
+          "A",
+          "DataDoctor AI\nDATA SCIENTIST SUITE",
+          "/"
+        ],
+        [
+          "SELECT",
+          "Workspace",
+          ""
+        ],
+        [
+          "A",
+          "Executive report",
+          "/executive"
+        ],
+        [
+          "A",
+          "Dashboard",
+          "/dashboard"
+        ],
+        [
+          "A",
+          "1. Upload Dataset",
+          "/upload"
+        ],
+        [
+          "A",
+          "2. Data Explorer",
+          "/explorer"
+        ],
+        [
+          "A",
+          "3. Health Report",
+          "/health-report"
+        ],
+        [
+          "A",
+          "4. Class Imbalance",
+          "/imbalance"
+        ],
+        [
+          "A",
+          "5. Fairness & Bias",
+          "/fairness"
+        ],
+        [
+          "A",
+          "6. ML Diagnostics",
+          "/diagnostics"
+        ],
+        [
+          "A",
+          "7. Optimization Studio",
+          "/optimization"
+        ],
+        [
+          "A",
+          "8. Model Comparison",
+          "/comparison"
+        ],
+        [
+          "A",
+          "AI Assistant",
+          "/assistant"
+        ],
+        [
+          "A",
+          "Reports & Exports",
+          "/reports"
+        ],
+        [
+          "A",
+          "Monitoring & incidents",
+          "/monitoring"
+        ],
+        [
+          "A",
+          "Data Time Machine",
+          "/time-machine"
+        ],
+        [
+          "A",
+          "Notifications",
+          "/notifications"
+        ],
+        [
+          "A",
+          "Workspaces & team",
+          "/team"
+        ],
+        [
+          "A",
+          "Usage & subscription",
+          "/subscription"
+        ],
+        [
+          "A",
+          "Settings",
+          "/settings"
+        ],
+        [
+          "BUTTON",
+          "Sign out",
+          ""
+        ],
+        [
+          "BUTTON",
+          "Dark theme",
+          ""
+        ],
+        [
+          "SELECT",
+          "Select active dataset",
+          ""
+        ]
+      ],
+      "violations": []
+    },
+    "dashboard": {
+      "widths": {
+        "360": 360,
+        "390": 390,
+        "768": 768,
+        "1024": 1024,
+        "1366": 1366,
+        "1440": 1440,
+        "1920": 1920
+      },
+      "controls": [
+        [
+          "A",
+          "Skip to workspace",
+          "#workspace-content"
+        ],
+        [
+          "A",
+          "DataDoctor AI\nDATA SCIENTIST SUITE",
+          "/"
+        ],
+        [
+          "SELECT",
+          "Workspace",
+          ""
+        ],
+        [
+          "A",
+          "Executive report",
+          "/executive"
+        ],
+        [
+          "A",
+          "Dashboard",
+          "/dashboard"
+        ],
+        [
+          "A",
+          "1. Upload Dataset",
+          "/upload"
+        ],
+        [
+          "A",
+          "2. Data Explorer",
+          "/explorer"
+        ],
+        [
+          "A",
+          "3. Health Report",
+          "/health-report"
+        ],
+        [
+          "A",
+          "4. Class Imbalance",
+          "/imbalance"
+        ],
+        [
+          "A",
+          "5. Fairness & Bias",
+          "/fairness"
+        ],
+        [
+          "A",
+          "6. ML Diagnostics",
+          "/diagnostics"
+        ],
+        [
+          "A",
+          "7. Optimization Studio",
+          "/optimization"
+        ],
+        [
+          "A",
+          "8. Model Comparison",
+          "/comparison"
+        ],
+        [
+          "A",
+          "AI Assistant",
+          "/assistant"
+        ],
+        [
+          "A",
+          "Reports & Exports",
+          "/reports"
+        ],
+        [
+          "A",
+          "Monitoring & incidents",
+          "/monitoring"
+        ],
+        [
+          "A",
+          "Data Time Machine",
+          "/time-machine"
+        ],
+        [
+          "A",
+          "Notifications",
+          "/notifications"
+        ],
+        [
+          "A",
+          "Workspaces & team",
+          "/team"
+        ],
+        [
+          "A",
+          "Usage & subscription",
+          "/subscription"
+        ],
+        [
+          "A",
+          "Settings",
+          "/settings"
+        ],
+        [
+          "BUTTON",
+          "Sign out",
+          ""
+        ],
+        [
+          "BUTTON",
+          "Dark theme",
+          ""
+        ],
+        [
+          "SELECT",
+          "Select active dataset",
+          ""
+        ],
+        [
+          "BUTTON",
+          "Skip checklist",
+          ""
+        ],
+        [
+          "A",
+          "Complete.\nCreate a workspace",
+          "/team"
+        ],
+        [
+          "A",
+          "Complete.\nUpload a file or connect a source",
+          "/upload"
+        ],
+        [
+          "A",
+          "Complete.\nRun a profile or scan",
+          "/health-report"
+        ],
+        [
+          "A",
+          "Pending.\nReview recommendations",
+          "/optimization"
+        ],
+        [
+          "A",
+          "Complete.\nAdd an active monitoring rule",
+          "/monitoring"
+        ],
+        [
+          "A",
+          "Complete.\nGenerate a report",
+          "/reports"
+        ],
+        [
+          "A",
+          "Explore the synthetic demo",
+          "/demo"
+        ],
+        [
+          "A",
+          "Review incidents",
+          "/monitoring"
+        ],
+        [
+          "A",
+          "Organization · trial · active · 61.54 KB of 75 MiB",
+          "/subscription"
+        ],
+        [
+          "A",
+          "Compare scan history",
+          "/time-machine"
+        ],
+        [
+          "A",
+          "Explore",
+          "/explorer"
+        ],
+        [
+          "BUTTON",
+          "Explore",
+          ""
+        ],
+        [
+          "A",
+          "Health",
+          "/health-report"
+        ],
+        [
+          "BUTTON",
+          "Health",
+          ""
+        ],
+        [
+          "A",
+          "Train ML",
+          "/diagnostics"
+        ],
+        [
+          "BUTTON",
+          "Train ML",
+          ""
+        ],
+        [
+          "A",
+          "Optimize",
+          "/optimization"
+        ],
+        [
+          "BUTTON",
+          "Optimize",
+          ""
+        ],
+        [
+          "A",
+          "Upload New",
+          "/upload"
+        ],
+        [
+          "BUTTON",
+          "Upload New",
+          ""
+        ],
+        [
+          "BUTTON",
+          "Active",
+          ""
+        ],
+        [
+          "A",
+          "Class Imbalance\n\nBinary/multiclass ratio & resampling C",
+          "/imbalance"
+        ],
+        [
+          "A",
+          "Fairness & Bias\n\nRepresentation, measurement & Fairlear",
+          "/fairness"
+        ],
+        [
+          "A",
+          "Model Comparison\n\nBefore vs after optimization tradeoff",
+          "/comparison"
+        ],
+        [
+          "A",
+          "Reports & Exports\n\nPDF, XLSX, CSV & JSON reports",
+          "/reports"
+        ]
+      ],
+      "violations": []
+    },
+    "dark": {
+      "widths": {
+        "360": 360,
+        "390": 390,
+        "768": 768,
+        "1024": 1024,
+        "1366": 1366,
+        "1440": 1440,
+        "1920": 1920
+      },
+      "controls": [
+        [
+          "A",
+          "Skip to workspace",
+          "#workspace-content"
+        ],
+        [
+          "A",
+          "DataDoctor AI\nDATA SCIENTIST SUITE",
+          "/"
+        ],
+        [
+          "SELECT",
+          "Workspace",
+          ""
+        ],
+        [
+          "A",
+          "Executive report",
+          "/executive"
+        ],
+        [
+          "A",
+          "Dashboard",
+          "/dashboard"
+        ],
+        [
+          "A",
+          "1. Upload Dataset",
+          "/upload"
+        ],
+        [
+          "A",
+          "2. Data Explorer",
+          "/explorer"
+        ],
+        [
+          "A",
+          "3. Health Report",
+          "/health-report"
+        ],
+        [
+          "A",
+          "4. Class Imbalance",
+          "/imbalance"
+        ],
+        [
+          "A",
+          "5. Fairness & Bias",
+          "/fairness"
+        ],
+        [
+          "A",
+          "6. ML Diagnostics",
+          "/diagnostics"
+        ],
+        [
+          "A",
+          "7. Optimization Studio",
+          "/optimization"
+        ],
+        [
+          "A",
+          "8. Model Comparison",
+          "/comparison"
+        ],
+        [
+          "A",
+          "AI Assistant",
+          "/assistant"
+        ],
+        [
+          "A",
+          "Reports & Exports",
+          "/reports"
+        ],
+        [
+          "A",
+          "Monitoring & incidents",
+          "/monitoring"
+        ],
+        [
+          "A",
+          "Data Time Machine",
+          "/time-machine"
+        ],
+        [
+          "A",
+          "Notifications",
+          "/notifications"
+        ],
+        [
+          "A",
+          "Workspaces & team",
+          "/team"
+        ],
+        [
+          "A",
+          "Usage & subscription",
+          "/subscription"
+        ],
+        [
+          "A",
+          "Settings",
+          "/settings"
+        ],
+        [
+          "BUTTON",
+          "Sign out",
+          ""
+        ],
+        [
+          "BUTTON",
+          "Dark theme",
+          ""
+        ],
+        [
+          "SELECT",
+          "Select active dataset",
+          ""
+        ],
+        [
+          "BUTTON",
+          "Skip checklist",
+          ""
+        ],
+        [
+          "A",
+          "Complete.\nCreate a workspace",
+          "/team"
+        ],
+        [
+          "A",
+          "Complete.\nUpload a file or connect a source",
+          "/upload"
+        ],
+        [
+          "A",
+          "Complete.\nRun a profile or scan",
+          "/health-report"
+        ],
+        [
+          "A",
+          "Pending.\nReview recommendations",
+          "/optimization"
+        ],
+        [
+          "A",
+          "Complete.\nAdd an active monitoring rule",
+          "/monitoring"
+        ],
+        [
+          "A",
+          "Complete.\nGenerate a report",
+          "/reports"
+        ],
+        [
+          "A",
+          "Explore the synthetic demo",
+          "/demo"
+        ],
+        [
+          "A",
+          "Review incidents",
+          "/monitoring"
+        ],
+        [
+          "A",
+          "Organization · trial · active · 61.54 KB of 75 MiB",
+          "/subscription"
+        ],
+        [
+          "A",
+          "Compare scan history",
+          "/time-machine"
+        ],
+        [
+          "A",
+          "Explore",
+          "/explorer"
+        ],
+        [
+          "BUTTON",
+          "Explore",
+          ""
+        ],
+        [
+          "A",
+          "Health",
+          "/health-report"
+        ],
+        [
+          "BUTTON",
+          "Health",
+          ""
+        ],
+        [
+          "A",
+          "Train ML",
+          "/diagnostics"
+        ],
+        [
+          "BUTTON",
+          "Train ML",
+          ""
+        ],
+        [
+          "A",
+          "Optimize",
+          "/optimization"
+        ],
+        [
+          "BUTTON",
+          "Optimize",
+          ""
+        ],
+        [
+          "A",
+          "Upload New",
+          "/upload"
+        ],
+        [
+          "BUTTON",
+          "Upload New",
+          ""
+        ],
+        [
+          "BUTTON",
+          "Active",
+          ""
+        ],
+        [
+          "A",
+          "Class Imbalance\n\nBinary/multiclass ratio & resampling C",
+          "/imbalance"
+        ],
+        [
+          "A",
+          "Fairness & Bias\n\nRepresentation, measurement & Fairlear",
+          "/fairness"
+        ],
+        [
+          "A",
+          "Model Comparison\n\nBefore vs after optimization tradeoff",
+          "/comparison"
+        ],
+        [
+          "A",
+          "Reports & Exports\n\nPDF, XLSX, CSV & JSON reports",
+          "/reports"
+        ]
+      ],
+      "violations": []
+    },
+    "operator": {
+      "widths": {
+        "360": 360,
+        "390": 390,
+        "768": 768,
+        "1024": 1024,
+        "1366": 1366,
+        "1440": 1440,
+        "1920": 1920
+      },
+      "controls": [
+        [
+          "A",
+          "Skip to workspace",
+          "#workspace-content"
+        ],
+        [
+          "A",
+          "DataDoctor AI\nDATA SCIENTIST SUITE",
+          "/"
+        ],
+        [
+          "SELECT",
+          "Workspace",
+          ""
+        ],
+        [
+          "A",
+          "Executive report",
+          "/executive"
+        ],
+        [
+          "A",
+          "Platform administration",
+          "/platform"
+        ],
+        [
+          "A",
+          "Dashboard",
+          "/dashboard"
+        ],
+        [
+          "A",
+          "1. Upload Dataset",
+          "/upload"
+        ],
+        [
+          "A",
+          "2. Data Explorer",
+          "/explorer"
+        ],
+        [
+          "A",
+          "3. Health Report",
+          "/health-report"
+        ],
+        [
+          "A",
+          "4. Class Imbalance",
+          "/imbalance"
+        ],
+        [
+          "A",
+          "5. Fairness & Bias",
+          "/fairness"
+        ],
+        [
+          "A",
+          "6. ML Diagnostics",
+          "/diagnostics"
+        ],
+        [
+          "A",
+          "7. Optimization Studio",
+          "/optimization"
+        ],
+        [
+          "A",
+          "8. Model Comparison",
+          "/comparison"
+        ],
+        [
+          "A",
+          "AI Assistant",
+          "/assistant"
+        ],
+        [
+          "A",
+          "Reports & Exports",
+          "/reports"
+        ],
+        [
+          "A",
+          "Monitoring & incidents",
+          "/monitoring"
+        ],
+        [
+          "A",
+          "Data Time Machine",
+          "/time-machine"
+        ],
+        [
+          "A",
+          "Notifications",
+          "/notifications"
+        ],
+        [
+          "A",
+          "Workspaces & team",
+          "/team"
+        ],
+        [
+          "A",
+          "Usage & subscription",
+          "/subscription"
+        ],
+        [
+          "A",
+          "Settings",
+          "/settings"
+        ],
+        [
+          "BUTTON",
+          "Sign out",
+          ""
+        ],
+        [
+          "BUTTON",
+          "Dark theme",
+          ""
+        ],
+        [
+          "BUTTON",
+          "Refresh platform",
+          ""
+        ],
+        [
+          "SUMMARY",
+          "Organization deletion requests (up to 100)",
+          ""
+        ],
+        [
+          "SUMMARY",
+          "Recent failed jobs",
+          ""
+        ],
+        [
+          "SUMMARY",
+          "Deletion requests (up to 50)",
+          ""
+        ]
+      ],
+      "violations": []
+    }
+  },
+  "failures": [],
+  "downloads": [
+    [
+      "demo",
+      ".pdf",
+      2547
+    ],
+    [
+      "explorer",
+      ".csv",
+      4628
+    ],
+    [
+      "explorer",
+      ".xlsx",
+      9240
+    ],
+    [
+      "executive",
+      ".json",
+      358
+    ],
+    [
+      "reports",
+      ".pdf",
+      6015
+    ],
+    [
+      "reports",
+      ".xlsx",
+      12934
+    ],
+    [
+      "reports",
+      ".csv",
+      18015
+    ],
+    [
+      "reports",
+      ".json",
+      16637
+    ],
+    [
+      "monitoring",
+      ".json",
+      1092
+    ],
+    [
+      "time-machine",
+      ".json",
+      2566
+    ]
+  ],
+  "requests": {
+    " GET /api/v1/plans": 1,
+    "demo GET /api/v1/demo/orders": 1,
+    "demo GET /api/v1/demo/orders/report": 1,
+    "demo GET /api/v1/demo": 1,
+    "auth GET /api/v1/auth/options": 1,
+    "auth?mode=register POST /api/v1/auth/register": 1,
+    "auth?mode=register GET /api/v1/auth/me": 2,
+    "auth?mode=register GET /api/v1/workspaces": 2,
+    "auth?mode=register GET /api/v1/datasets": 2,
+    "auth?mode=register GET /api/v1/jobs": 2,
+    "auth?mode=register GET /api/v1/subscription": 2,
+    "auth?mode=register GET /api/v1/monitoring/summary": 2,
+    "upload GET /api/v1/auth/me": 1,
+    "upload GET /api/v1/workspaces": 1,
+    "upload GET /api/v1/datasets": 2,
+    "upload POST /api/v1/datasets/upload": 1,
+    "explorer GET /api/v1/auth/me": 1,
+    "explorer GET /api/v1/workspaces": 1,
+    "explorer GET /api/v1/datasets": 1,
+    "explorer GET /api/v1/datasets/ID/profile": 1,
+    "explorer GET /api/v1/datasets/ID/preview": 1,
+    "explorer GET /api/v1/datasets/ID/download": 2,
+    "health-report GET /api/v1/auth/me": 1,
+    "health-report GET /api/v1/workspaces": 1,
+    "health-report GET /api/v1/datasets": 1,
+    "health-report GET /api/v1/datasets/ID/profile": 1,
+    "health-report GET /api/v1/datasets/ID/readiness": 1,
+    "imbalance GET /api/v1/auth/me": 1,
+    "imbalance GET /api/v1/workspaces": 1,
+    "imbalance GET /api/v1/datasets": 2,
+    "imbalance GET /api/v1/datasets/ID/imbalance-analysis": 2,
+    "imbalance POST /api/v1/datasets/ID/imbalance-analysis": 1,
+    "fairness GET /api/v1/auth/me": 1,
+    "fairness GET /api/v1/workspaces": 1,
+    "fairness GET /api/v1/datasets": 2,
+    "fairness GET /api/v1/datasets/ID/fairness-analysis": 2,
+    "fairness POST /api/v1/datasets/ID/fairness-analysis": 1,
+    "diagnostics GET /api/v1/auth/me": 1,
+    "diagnostics GET /api/v1/workspaces": 1,
+    "diagnostics GET /api/v1/datasets": 2,
+    "diagnostics GET /api/v1/datasets/ID/diagnostics": 3,
+    "diagnostics POST /api/v1/datasets/ID/models/train": 1,
+    "diagnostics GET /api/v1/jobs/ID/status": 11,
+    "optimization GET /api/v1/auth/me": 1,
+    "optimization GET /api/v1/workspaces": 1,
+    "optimization GET /api/v1/datasets": 2,
+    "optimization GET /api/v1/datasets/ID/optimization/history": 3,
+    "optimization GET /api/v1/datasets/ID/optimization/recommendations": 1,
+    "optimization POST /api/v1/datasets/ID/optimization/preview": 1,
+    "optimization POST /api/v1/datasets/ID/optimization/apply": 1,
+    "comparison GET /api/v1/auth/me": 1,
+    "comparison GET /api/v1/workspaces": 1,
+    "comparison GET /api/v1/datasets": 1,
+    "comparison GET /api/v1/datasets/ID/comparison": 1,
+    "assistant GET /api/v1/auth/me": 1,
+    "assistant GET /api/v1/workspaces": 1,
+    "assistant GET /api/v1/datasets": 1,
+    "assistant POST /api/v1/datasets/ID/assistant/explain": 1,
+    "executive GET /api/v1/auth/me": 1,
+    "executive GET /api/v1/workspaces": 1,
+    "executive GET /api/v1/datasets": 1,
+    "executive GET /api/v1/executive": 1,
+    "executive POST /api/v1/executive/metric": 1,
+    "reports GET /api/v1/auth/me": 1,
+    "reports GET /api/v1/workspaces": 1,
+    "reports GET /api/v1/datasets": 1,
+    "reports GET /api/v1/datasets/ID/reports": 1,
+    "reports POST /api/v1/datasets/ID/reports": 4,
+    "reports GET /api/v1/reports/ID/download": 4,
+    "monitoring GET /api/v1/auth/me": 1,
+    "monitoring GET /api/v1/workspaces": 1,
+    "monitoring GET /api/v1/datasets": 1,
+    "monitoring GET /api/v1/monitoring": 7,
+    "monitoring POST /api/v1/monitoring/sources": 1,
+    "monitoring POST /api/v1/monitoring/monitors": 1,
+    "monitoring POST /api/v1/monitoring/monitors/ID/scan": 1,
+    "monitoring GET /api/v1/monitoring/incidents/ID/report": 1,
+    "time-machine GET /api/v1/auth/me": 1,
+    "time-machine GET /api/v1/workspaces": 1,
+    "time-machine GET /api/v1/datasets": 1,
+    "time-machine GET /api/v1/monitoring": 1,
+    "time-machine GET /api/v1/monitoring/monitors/ID/timeline": 1,
+    "time-machine GET /api/v1/monitoring/monitors/ID/compare": 1,
+    "notifications GET /api/v1/auth/me": 1,
+    "notifications GET /api/v1/workspaces": 1,
+    "notifications GET /api/v1/datasets": 1,
+    "notifications GET /api/v1/notifications": 1,
+    "team GET /api/v1/auth/me": 1,
+    "team GET /api/v1/workspaces": 1,
+    "team GET /api/v1/datasets": 1,
+    "subscription GET /api/v1/auth/me": 1,
+    "subscription GET /api/v1/workspaces": 1,
+    "subscription GET /api/v1/datasets": 1,
+    "subscription GET /api/v1/subscription": 1,
+    "subscription GET /api/v1/plans": 1,
+    "settings GET /api/v1/health": 1,
+    "settings GET /api/v1/auth/me": 1,
+    "settings GET /api/v1/workspaces": 1,
+    "settings GET /api/v1/datasets": 1,
+    "settings GET /api/v1/account": 1,
+    "platform GET /api/v1/auth/me": 2,
+    "platform GET /api/v1/workspaces": 2,
+    "platform GET /api/v1/datasets": 2,
+    "dashboard GET /api/v1/auth/me": 2,
+    "dashboard GET /api/v1/workspaces": 2,
+    "dashboard GET /api/v1/datasets": 2,
+    "dashboard GET /api/v1/jobs": 2,
+    "dashboard GET /api/v1/subscription": 2,
+    "dashboard GET /api/v1/monitoring/summary": 2,
+    "dashboard GET /api/v1/datasets/ID/models": 1,
+    "dashboard POST /api/v1/auth/logout": 1,
+    "dashboard GET /api/v1/auth/options": 1,
+    "dashboard POST /api/v1/auth/login": 1,
+    "platform GET /api/v1/platform": 1
+  }
+}

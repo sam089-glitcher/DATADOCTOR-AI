@@ -1,5 +1,23 @@
 # Private beta deployment
 
+For staging use the [isolated procedure](STAGING_SETUP.md), [configuration reference](ENVIRONMENT_VARIABLES.md), [recovery tool](BACKUP_AND_RESTORE.md) and [rollback guide](ROLLBACK_GUIDE.md). Current migration head is 0011_lifecycle. SeaweedFS now waits for both cluster readiness and rejection of an anonymous S3 request. If upgrading an existing instance, take a verified backup before migration.
+
+### Disposable regression project
+
+Use an unused alphanumeric fixture name and free ports. These commands prepare local development settings and a synthetic file. The generated env file stays under the ignored backend pytest cache. Keep it private. Reuse the same settings only for the corresponding test volumes.
+
+```powershell
+python scripts/prepare-test.py pilotcheck
+$dir = 'backend/.pytest_cache/pilotcheck'
+$rc = @('compose','-p','ddpilotcheck','--env-file',"$dir/test.env",'-f','docker-compose.yml','-f','compose.seaweed.yml','-f',"$dir/compose.yml")
+docker @rc build api web
+docker @rc up -d --no-build --wait --wait-timeout 240
+docker @rc exec -T api alembic check
+Invoke-RestMethod http://localhost:8001/api/v1/ready
+```
+
+Use http://localhost:13274/demo. Stop the test project with `docker @rc stop`. Do not reuse its database, bucket, host ports or fixture settings in a hosted environment.
+
 Use a separate local Docker project. Do not point the new S3 implementation at an existing MinIO directory. This guide assumes Windows PowerShell, Docker Desktop with Linux containers, Compose with !override and !reset support, ports 3000 and 8000 free, and an operator-owned machine. Keep it bound to loopback.
 
 ## First start
